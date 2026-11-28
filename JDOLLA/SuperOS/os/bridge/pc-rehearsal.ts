@@ -69,9 +69,12 @@ function record(ctx: Ctx, n: string, name: string, doc: string, log: string, exi
   const passed = checks.filter(([ok]) => ok).map(([, why]) => `ok: ${why}`);
   const step: Step = { n, name, doc, result: failed.length ? "FAIL" : "PASS", exit, seconds: Math.round((Date.now() - t0) / 100) / 10, notes: [...failed, ...extraNotes, ...passed] };
   const file = path.join(ctx.out, `${n.padStart(2, "0").replace(/\W/g, "-")}-${name.replace(/[^a-z0-9]+/gi, "-").toLowerCase().replace(/^-|-$/g, "")}.log`);
-  writeFileSync(file, scrub(`$ ${name}\n(exit ${exit})\n\n${log}\n\n${step.notes.join("\n")}\n`, ctx.secrets));
+  const saved = scrub(`$ ${name}\n(exit ${exit})\n\n${log}\n\n${step.notes.join("\n")}\n`, ctx.secrets);
+  writeFileSync(file, saved);
   ctx.steps.push(step);
   console.log(`${step.result}  ${n}. ${name}${failed.length ? `\n      ${failed.join("\n      ")}` : ""}`);
+  // A failed step's own output, scrubbed like the saved log, so the CI log shows why without the artifact.
+  if (failed.length) console.log(saved.split(/\r?\n/).filter((l) => l.trim()).slice(-40).map((l) => `      | ${l.slice(0, 300)}`).join("\n"));
   return step;
 }
 
