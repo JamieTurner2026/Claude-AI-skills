@@ -2,6 +2,7 @@
 // Two looks share the code: style 'A' (blocky, voxel station, white two-engine fighter)
 // and style 'B' (detailed station, grey four-engine box-wing fighter). All models are procedural and original.
 import * as THREE from 'three';
+import GRADE from './grade.json';
 
 const rand = (seed) => () => {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -421,6 +422,7 @@ export const STYLES = {
     planet: {planetDir: [-0.156, -0.545, -0.824], planetAng: 54.55, sun: [0.6, 0.6, 0.5], deep: [0.03, 0.1, 0.14], shallow: [0.42, 0.58, 0.64], hazePow: 2.2, cloud: [0.8, 0.84, 0.86], rim: [0.5, 0.68, 0.8], cloudBlock: 0, cloudAmt: 0.04, cloudScale: 40, planetSpin: [0.1, 0.4, 0], land: [0.25, 0.32, 0.3], landAmt: 0.25},
     light: {sun: [0.6, 0.7, 0.5], sunI: 3.0, amb: 0.35, hemiSky: 0xb0c8d8, hemiGround: 0x20262e},
     ship: {pos: [0.13, -4.85, -34.05], rot: [deg(13.7), 0, 0], glow: 3.2},
+    exposure: 1.3,
     fov: 60,
   },
 };
@@ -433,7 +435,7 @@ export function createPanel(side, canvas, size) {
   renderer.autoClear = false;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = S.exposure ?? 1.0;
 
   const back = buildBackdrop({...S.sky, ...S.planet});
   const backCam = new THREE.PerspectiveCamera(S.fov, 1, 0.01, 100);
@@ -458,7 +460,65 @@ export function createPanel(side, canvas, size) {
   cam.add(shipKey);
   shipKey.target = ship;
 
-  return {renderer, back, backCam, scene, cam, ship, station: st, S, side};
+  const P = {renderer, back, backCam, scene, cam, ship, station: st, S, side};
+  if (GRADE[side]) P.grade = makeGrade(GRADE[side]);
+  return P;
+}
+
+// Colour grade fitted to the reference (scripts/fit_grade.py): a tone curve per channel and a smooth brightness
+// map, applied to the WebGL layer only. The rendered frame is copied to a texture and drawn back through it.
+const GRADE_FS = `
+uniform sampler2D tSrc; uniform sampler2D tLut; uniform sampler2D tGain; varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(tSrc, vUv).rgb;
+  vec3 o = vec3(texture2D(tLut, vec2((c.r * 255.0 + 0.5) / 256.0, 0.5)).r,
+                texture2D(tLut, vec2((c.g * 255.0 + 0.5) / 256.0, 0.5)).g,
+                texture2D(tLut, vec2((c.b * 255.0 + 0.5) / 256.0, 0.5)).b);
+  float g = texture2D(tGain, vUv).r * 2.0;
+  gl_FragColor = vec4(clamp(o * g, 0.0, 1.0), 1.0);
+}`;
+function makeGrade(G) {
+  const lut = new Uint8Array(256 * 4);
+  for (let i = 0; i < 256; i++) {
+    for (let c = 0; c < 3; c++) lut[i * 4 + c] = Math.max(0, Math.min(255, Math.round(G.lut[c][i])));
+    lut[i * 4 + 3] = 255;
+  }
+  const lutTex = new THREE.DataTexture(lut, 256, 1, THREE.RGBAFormat);
+  lutTex.magFilter = lutTex.minFilter = THREE.LinearFilter;
+  lutTex.needsUpdate = true;
+  const n = G.gain.length;
+  const gd = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++) {
+      const v = Math.round(Math.min(2, G.gain[n - 1 - i][j]) / 2 * 255); // row 0 of the grid is the top of the frame
+      gd.set([v, v, v, 255], (i * n + j) * 4);
+    }
+  const gainTex = new THREE.DataTexture(gd, n, n, THREE.RGBAFormat);
+  gainTex.magFilter = gainTex.minFilter = THREE.LinearFilter;
+  gainTex.needsUpdate = true;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {tSrc: {value: null}, tLut: {value: lutTex}, tGain: {value: gainTex}},
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: GRADE_FS,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const scene = new THREE.Scene();
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  return {scene, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat, tex: null, size: new THREE.Vector2()};
+}
+function applyGrade(P) {
+  const g = P.grade;
+  const r = P.renderer;
+  const sz = r.getDrawingBufferSize(new THREE.Vector2());
+  if (!g.tex || !sz.equals(g.size)) {
+    g.tex?.dispose();
+    g.tex = new THREE.FramebufferTexture(sz.x, sz.y);
+    g.size.copy(sz);
+    g.mat.uniforms.tSrc.value = g.tex;
+  }
+  r.copyFramebufferToTexture(g.tex, new THREE.Vector2(0, 0));
+  r.render(g.scene, g.cam);
 }
 
 // Camera pose: d = distance along the station axis (negative = past the core), az/el = approach angles (deg),
@@ -498,4 +558,5 @@ export function drawPanel(P, t, c, shade = 1) {
   r.render(P.back, P.backCam);
   r.clearDepth();
   r.render(P.scene, P.cam);
+  if (P.grade && !P.noGrade) applyGrade(P);
 }
