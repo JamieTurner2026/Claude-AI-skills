@@ -277,8 +277,8 @@ function glowSprite(color, size) {
   c.width = c.height = 128;
   const x = c.getContext('2d');
   const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(200,255,250,0.9)');
-  gr.addColorStop(0.12, 'rgba(120,245,235,0.8)');
+  gr.addColorStop(0, 'rgba(150,240,230,0.55)');
+  gr.addColorStop(0.12, 'rgba(90,220,210,0.5)');
   gr.addColorStop(0.3, color);
   gr.addColorStop(0.5, color.replace(/[\d.]+\)$/, '0.35)'));
   gr.addColorStop(1, 'rgba(0,0,0,0)');
@@ -336,7 +336,7 @@ function shipA() {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.18, 8, 24), dark);
     ring.position.set(s * 3.6, -0.1, 6.95);
     g.add(ring);
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), new THREE.MeshBasicMaterial({color: 0x9ff0e8, toneMapped: false}));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), new THREE.MeshBasicMaterial({color: 0x70ddd2, toneMapped: false}));
     glow.position.set(s * 3.6, -0.1, 6.97);
     g.add(glow);
     const sp = glowSprite('rgba(60,230,220,0.9)', 3.0);
@@ -387,7 +387,7 @@ function shipB() {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.2, 8, 24), dark);
       ring.position.set(sx * 3.9, sy * 2.6, 5.95);
       g.add(ring);
-      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.8, 24), new THREE.MeshBasicMaterial({color: 0x9ff0e8, toneMapped: false}));
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.8, 24), new THREE.MeshBasicMaterial({color: 0x70ddd2, toneMapped: false}));
       glow.position.set(sx * 3.9, sy * 2.6, 5.97);
       g.add(glow);
       const sp = glowSprite('rgba(60,230,220,0.9)', 2.4);

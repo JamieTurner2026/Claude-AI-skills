@@ -37,7 +37,8 @@ Full videos, all frames:
 | Version | Whole frame | Panel A | Panel B |
 |---|---|---|---|
 | v1 (pass 13) | 0.835 | 0.801 | 0.695 |
-| v2 (final: thicker ring A; funnel, wider wings and larger ship A tried and reverted) | 0.835 | 0.801 | 0.695 |
+| v2 (thicker ring A; funnel, wider wings and larger ship A tried and reverted) | 0.835 | 0.801 | 0.695 |
+| v3 (final: fitted colour grade on panel A, exposure 1.3 on panel B, dimmer engine glows) | 0.837 | 0.806 | 0.695 |
 
 Per second (v2), whole frame: 0.842 0.831 0.830 0.818 0.804 0.836 0.840 0.850 0.863 0.866. Panel A: 0.811 0.792 0.792 0.765 0.768 0.794 0.808 0.822 0.829 0.858. Panel B: 0.707 0.700 0.695 0.674 0.635 0.686 0.690 0.707 0.753 0.756. The weakest seconds (3–4) are the close approach, where the reference's fine station detail fills the frame.
 
@@ -46,6 +47,8 @@ Per second (v2), whole frame: 0.842 0.831 0.830 0.818 0.804 0.836 0.840 0.850 0.
 - Ship A scaled up 13% to match its apparent size: −0.003 to −0.010 per still. The fit's distance was already right.
 - Station B as a funnel (outer bands nearer the camera): −0.01 to −0.04 on panel B, even after refitting the camera.
 - Ship B with wings spanning the full panel width: −0.01 everywhere. Straight bars do not line up with diagonal wings.
+- The colour grade on panel B, with or without its brightness map: −0.01 to −0.03 from 0.5 to 7 s (brightening a dark station loses contrast). Exposure 1.3 at render time helped a little instead; 1.6 did not.
+- A rounded fuselage and panel-line wings on ship A: −0.002 each. Kept the box fuselage.
 - A free distance in the camera fit: on panel B it pulled the camera 120–240 m back to hide the station mismatch, and the hole never opened. Fix the distance to the readout (`--keys az,el,yaw,pitch,roll`).
 
 ## What still differs
