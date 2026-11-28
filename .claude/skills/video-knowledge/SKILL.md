@@ -11,6 +11,8 @@ You (Claude) do the understanding. The scripts do the mechanical work. The model
 
 Scripts (in this skill's `scripts/`): `extract_media.py` (probe / transcribe / frames) and `kb.py` (store, merge, search). Both need only ffmpeg + Pillow + stdlib; `pip install faster-whisper` enables speech-to-text when the video has no subtitles.
 
+**Verify first:** on Jay's PC run `npm run ffmpeg:check` in `JDOLLA\SuperOS\os` (install with `winget install --id Gyan.FFmpeg -e`, then open a new PowerShell); elsewhere run `ffmpeg -version`. Read the version it reports and use only what that build has. If the check says FAIL or FFmpeg is missing, stop and tell Jay; never fake frames or a transcript.
+
 ## 0. Locate the knowledge base (do this first, every time)
 
 The KB is a folder (`kb.sqlite` + `videos/`). Set `export VK_HOME=<folder>`.

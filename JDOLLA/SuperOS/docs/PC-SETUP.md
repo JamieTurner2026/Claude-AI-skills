@@ -114,6 +114,42 @@ npm run blender:check
 
 Your PC has Blender 4.0.2. Some public Blender workflows target 5.x. Run this after installing or updating Blender, and send Claude the lines if any say FAIL.
 
+**3.5 Check FFmpeg (optional, only for the video skills).** The video skills (`/video-knowledge`, `/video-remake`) read and make video with FFmpeg. Install it once, then check it:
+
+```powershell
+winget install --id Gyan.FFmpeg -e
+```
+
+Open a **new** PowerShell window (the install changes `PATH`, and only new windows see the change). Then, in `os\`:
+
+```powershell
+npm run ffmpeg:check
+```
+
+- **Where it looks for FFmpeg:**
+  1. `ffmpegBin` in `os\config\os.local.json`;
+  2. the `FFMPEG` variable;
+  3. `PATH`;
+  4. `%LOCALAPPDATA%\Microsoft\WinGet\Links\ffmpeg.exe`, where winget puts it.
+
+  `ffprobe` is taken from the same folder, else `PATH`. If you set `ffmpegBin` and it is wrong, the check says so rather than using another FFmpeg.
+- **How it runs:** in a temp folder it deletes afterwards, 60 s at most. It uses no network: FFmpeg makes its own test picture and tone.
+- **What it checks.** You see one PASS or FAIL line for each, with the value it measured:
+  - **Version:** the line from `ffmpeg -version`.
+  - **Exit-code control:** a missing input file must be reported as an error, otherwise nothing else could be trusted.
+  - **Test video:** a 1 s, 64 × 64 video at 10 frames a second. It uses H.264 (`libx264`) when your build has it, else MPEG-4.
+  - **ffprobe on that video:** 1.0 s (± 0.1), 64 × 64, 10 frames.
+  - **One frame out as PNG:** 64 × 64, and not one flat colour.
+  - **A 1 s, 440 Hz tone (WAV):** ffprobe says 1.0 s at 48000 Hz.
+  - **Total time.**
+- **Report:** `ffmpeg-check.json` in the log folder. The doctor's **FFmpeg (optional)** row reads it and never starts FFmpeg:
+  - PASS when it passed in the last 30 days;
+  - WARN when there is no report, or it is older;
+  - FAIL when the last check failed.
+- **Exit codes:** 0 when every check passed, 1 when one failed, 2 when FFmpeg was not found.
+
+In the cloud, FFmpeg 6.1.1 passed every line, the whole check taking 0.3 s.
+
 ## 4. Settings file
 
 ```powershell

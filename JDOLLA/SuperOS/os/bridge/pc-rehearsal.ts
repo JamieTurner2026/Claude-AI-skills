@@ -284,6 +284,19 @@ export async function rehearse(source: string, work: string, out: string): Promi
   // START-HERE 3b: Blender, skipped: the runner has none.
   skip(ctx, "3c", "npm run blender:check", "START-HERE 3b, PC-SETUP §3.4", "STUB: skipped on purpose, the runner has no Blender. Covered by bridge/blender-check.test.ts with a fake Blender; the check's Python was run on bpy 4.2 and 5.0 when it was written.");
 
+  // START-HERE 3c: FFmpeg. The real check when the runner has FFmpeg (exit 2 means it has none: skipped, with a note).
+  {
+    const t0 = Date.now();
+    const r = sh(ctx, "npm run ffmpeg:check");
+    const out = `${r.stdout ?? ""}${r.stderr ? `\n--- stderr ---\n${r.stderr}` : ""}`;
+    if (r.status === 2) skip(ctx, "3d", "npm run ffmpeg:check", "START-HERE 3c, PC-SETUP §3.5", "the runner has no FFmpeg (exit 2, 'FFmpeg not found'), so the real check could not run; covered by bridge/ffmpeg-check.test.ts with a fake FFmpeg.");
+    else record(ctx, "3d", "npm run ffmpeg:check", "START-HERE 3c, PC-SETUP §3.5", out, r.status, t0, [
+      [r.status === 0, `every row passes, exit 0 (got ${r.status})`],
+      [/PASS {2}FFmpeg \S+ does what the video skills need/.test(out), "it says PASS for this FFmpeg"],
+      clean(ctx),
+    ], ["REAL: the runner's own FFmpeg"]);
+  }
+
   // Step 4: meaning search, skipped: the one command that downloads (~520 MB).
   skip(ctx, "4", "npm run brain -- index --embeddings", "START-HERE 4, PC-SETUP §5.2", "STUB: skipped on purpose, it downloads a ~500 MB runtime and a 23 MB model. The runtime's pin and the outdated-runtime path are covered by brain/embed-runtime.test.ts.");
 
