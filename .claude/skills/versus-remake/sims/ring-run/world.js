@@ -14,12 +14,12 @@ const deg = THREE.MathUtils.degToRad;
 const SKY_VS = `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`;
 const SKY_FS = `
 varying vec3 vDir;
-uniform vec3 uGlowDir; uniform vec3 uGlow; uniform vec3 uBase; uniform float uStars;
+uniform vec3 uGlowDir; uniform vec3 uGlow; uniform vec3 uBase; uniform float uStars; uniform float uSpread;
 float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
 void main(){
   vec3 d = normalize(vDir);
   float g = max(dot(d, normalize(uGlowDir)), 0.0);
-  vec3 c = uBase + uGlow * (pow(g, 3.0) * 0.55 + pow(g, 12.0) * 0.6);
+  vec3 c = uBase + uGlow * (pow(g, uSpread) * 0.55 + pow(g, uSpread * 4.0) * 0.6);
   vec3 q = floor(d * 420.0);
   float s = h(q);
   c += vec3(step(1.0 - uStars, s) * (0.25 + 0.5 * h(q + 1.7)));
@@ -67,7 +67,7 @@ function buildBackdrop(S) {
       fragmentShader: SKY_FS,
       side: THREE.BackSide,
       depthWrite: false,
-      uniforms: {uGlowDir: {value: new THREE.Vector3(...S.glowDir)}, uGlow: {value: new THREE.Color(...S.glow)}, uBase: {value: new THREE.Color(...S.skyBase)}, uStars: {value: S.stars}},
+      uniforms: {uGlowDir: {value: new THREE.Vector3(...S.glowDir)}, uGlow: {value: new THREE.Color(...S.glow)}, uBase: {value: new THREE.Color(...S.skyBase)}, uStars: {value: S.stars}, uSpread: {value: S.spread ?? 3}},
     }),
   );
   scene.add(sky);
@@ -223,7 +223,7 @@ function stationB() {
       shape.absarc(0, 0, ro, a0, a0 + len, false);
       shape.absarc(0, 0, ri, a0 + len, a0, true);
       const geo = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled: false, curveSegments: Math.max(6, Math.round(len * 20))});
-      const m = new THREE.Mesh(geo, k === 2 ? band2 : band);
+      const m = new THREE.Mesh(geo, k === BANDS.length - 1 ? band2 : band);
       const zf = (ro - 152) * FUNNEL;
       m.position.z = zf + z - depth;
       g.add(m);
@@ -383,8 +383,8 @@ function shipA() {
 function shipB() {
   // original box-wing: central hull, an upper and a lower straight wing, end plates, an engine at each wing root
   const g = new THREE.Group();
-  const hullM = std(0x4c4f55, {metalness: 0.5, roughness: 0.45});
-  const panelM = std(0x7c7e82, {metalness: 0.4, roughness: 0.5});
+  const hullM = std(0x222428, {metalness: 0.5, roughness: 0.45});
+  const panelM = std(0x3a3c40, {metalness: 0.4, roughness: 0.5});
   const dark = std(0x24272c, {metalness: 0.4});
   const amber = new THREE.MeshBasicMaterial({color: 0xffa24a});
   const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.0, 14), hullM);
@@ -441,8 +441,8 @@ export const STYLES = {
     fov: 60,
   },
   B: {
-    sky: {glowDir: [0.8, 0.45, -0.4], glow: [0.95, 0.72, 0.58], skyBase: [0.07, 0.065, 0.06], stars: 0.002},
-    planet: {planetDir: [-0.156, -0.545, -0.824], planetAng: 54.55, sun: [0.6, 0.6, 0.5], deep: [0.03, 0.1, 0.14], shallow: [0.42, 0.58, 0.64], hazePow: 2.2, cloud: [0.8, 0.84, 0.86], rim: [0.5, 0.68, 0.8], cloudBlock: 0, cloudAmt: 0.04, cloudScale: 40, planetSpin: [0.1, 0.4, 0], land: [0.25, 0.32, 0.3], landAmt: 0.25},
+    sky: {glowDir: [0.8, 0.45, -0.4], glow: [0.95, 0.72, 0.58], skyBase: [0.07, 0.065, 0.06], stars: 0.002, spread: 1.6},
+    planet: {planetDir: [-0.156, -0.545, -0.824], planetAng: 54.55, sun: [0.6, 0.6, 0.5], deep: [0.03, 0.1, 0.14], shallow: [0.42, 0.58, 0.64], hazePow: 2.2, cloud: [0.8, 0.84, 0.86], rim: [0.5, 0.68, 0.8], cloudBlock: 0, cloudAmt: 0.0, cloudScale: 75, planetSpin: [0.1, 0.4, 0], land: [0.25, 0.32, 0.3], landAmt: 0.25},
     light: {sun: [0.6, 0.7, 0.5], sunI: 3.0, amb: 0.35, hemiSky: 0xb0c8d8, hemiGround: 0x20262e},
     ship: {pos: [0.13, -4.85, -34.05], rot: [deg(13.7), 0, 0], glow: 3.2},
     exposure: 1.3,
