@@ -200,28 +200,30 @@ function stationB() {
   const parts = [];
   const add = (x, y, z, sx, sy, sz, rz, m) => parts.push({x, y, z, sx, sy, sz, rz, m});
   // core disc with the hole
-  const core = new THREE.Mesh(new THREE.RingGeometry(40, 152, 96, 2), new THREE.MeshStandardMaterial({color: 0x0f1317, roughness: 0.9, side: THREE.DoubleSide}));
+  const core = new THREE.Mesh(new THREE.RingGeometry(40, 187, 96, 2), new THREE.MeshStandardMaterial({color: 0x0f1317, roughness: 0.9, side: THREE.DoubleSide}));
   g.add(core);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(41, 2.5, 8, 64), edge);
   g.add(lip);
   for (let i = 0; i < 90; i++) {
     const a = r() * Math.PI * 2;
-    const R = 50 + r() * 98;
+    const R = 50 + r() * 132;
     add(Math.cos(a) * R, Math.sin(a) * R, 3, 5 + r() * 14, 3 + r() * 6, 3, a, 1);
   }
   // segmented bands [inner, outer, z, segments]
-  const BANDS = [[160, 190, -6, 10], [210, 250, -12, 12], [270, 300, -4, 14], [330, 410, -16, 16], [425, 470, -8, 18], [490, 565, 0, 1]];
-  BANDS.forEach(([ri, ro, z, n], k) => {
+  // open structure (measured at 0.5 s): thin rings that are deep tubes, so close up they read as wide bands
+  // [inner, outer, z, segments, depth]
+  const BANDS = [[250, 274, 20, 12, 120], [356, 388, 50, 16, 170], [566, 606, 30, 1, 100]];
+  BANDS.forEach(([ri, ro, z, n, deep], k) => {
     const gap = n > 1 ? 0.06 : 0;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2 + gap + r() * 0.2;
       const len = (Math.PI * 2) / n - gap * 2;
-      const depth = k === 5 ? 70 : 14 + r() * 10;
+      const depth = deep;
       const shape = new THREE.Shape();
       shape.absarc(0, 0, ro, a0, a0 + len, false);
       shape.absarc(0, 0, ri, a0 + len, a0, true);
       const geo = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled: false, curveSegments: Math.max(6, Math.round(len * 20))});
-      const m = new THREE.Mesh(geo, k % 2 ? band2 : band);
+      const m = new THREE.Mesh(geo, k === 2 ? band2 : band);
       const zf = (ro - 152) * FUNNEL;
       m.position.z = zf + z - depth;
       g.add(m);
@@ -242,7 +244,7 @@ function stationB() {
   // spokes tie the bands together
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2 + 0.3;
-    add(Math.cos(a) * 360, Math.sin(a) * 360, -10, 420, 9, 9, a, 2);
+    add(Math.cos(a) * 396, Math.sin(a) * 396, 10, 420, 12, 12, a, 2);
   }
   const mats = [edge, band2, dark];
   for (let m = 0; m < 3; m++) {
@@ -258,15 +260,34 @@ function stationB() {
     });
     g.add(im);
   }
-  // shuttle passing the camera early on
+  // cargo hauler crossing the left of the frame early on (original design)
   const cargo = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(9, 11, 90, 16), std(0x8a8f96, {metalness: 0.4, roughness: 0.5}));
+  const hullM = std(0x9a9ea5, {metalness: 0.5, roughness: 0.45});
+  const darkM = std(0x2a2e34, {metalness: 0.4, roughness: 0.6});
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 96, 20), hullM);
   body.rotation.z = Math.PI / 2;
   cargo.add(body);
-  const nose = new THREE.Mesh(new THREE.CylinderGeometry(11, 13, 14, 16), dark);
-  nose.rotation.z = Math.PI / 2;
-  nose.position.x = 50;
+  for (let i = -3; i <= 3; i++) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(11.8, 11.8, 3, 20), darkM);
+    band.rotation.z = Math.PI / 2;
+    band.position.x = i * 13;
+    cargo.add(band);
+  }
+  const nose = new THREE.Mesh(new THREE.CylinderGeometry(7, 11, 16, 20), hullM);
+  nose.rotation.z = -Math.PI / 2;
+  nose.position.x = 56;
   cargo.add(nose);
+  const eng = new THREE.Mesh(new THREE.CylinderGeometry(9, 7, 10, 20), darkM);
+  eng.rotation.z = -Math.PI / 2;
+  eng.position.x = -53;
+  cargo.add(eng);
+  for (let k = 0; k < 4; k++) {
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 40, 12), hullM);
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    pod.rotation.z = Math.PI / 2;
+    pod.position.set(-10, Math.cos(a) * 13, Math.sin(a) * 13);
+    cargo.add(pod);
+  }
   g.add(cargo);
   return {group: g, cargo, holeR: 40};
 }
@@ -415,6 +436,8 @@ export const STYLES = {
     planet: {planetDir: [-0.141, -0.530, -0.836], planetAng: 54.1, sun: [-0.6, 0.6, 0.5], deep: [0.035, 0.14, 0.19], shallow: [0.4, 0.6, 0.72], hazePow: 2.2, cloud: [0.82, 0.86, 0.9], rim: [0.5, 0.7, 0.85], cloudBlock: 90, cloudAmt: 0.02, cloudScale: 34, planetSpin: [0.3, 0.2, 0], land: [0.2, 0.3, 0.3], landAmt: 0},
     light: {sun: [-0.5, 0.8, 0.6], sunI: 2.6, amb: 0.55, hemiSky: 0x9ec6de, hemiGround: 0x1a2a38},
     ship: {pos: [0.05, -7.28, -35.16], rot: [deg(7.46), 0, 0], scale: 1},
+    envI: 0.6,
+    look: {soft: 0.9, vig: 0.35, grain: 0.02},
     fov: 60,
   },
   B: {
@@ -423,6 +446,8 @@ export const STYLES = {
     light: {sun: [0.6, 0.7, 0.5], sunI: 3.0, amb: 0.35, hemiSky: 0xb0c8d8, hemiGround: 0x20262e},
     ship: {pos: [0.13, -4.85, -34.05], rot: [deg(13.7), 0, 0], glow: 3.2},
     exposure: 1.3,
+    envI: 0.6,
+    look: {soft: 0.9, vig: 0.35, grain: 0.02},
     fov: 60,
   },
 };
@@ -461,7 +486,14 @@ export function createPanel(side, canvas, size) {
   shipKey.target = ship;
 
   const P = {renderer, back, backCam, scene, cam, ship, station: st, S, side};
-  if (GRADE[side]) P.grade = makeGrade(GRADE[side]);
+  if (GRADE[side] || S.look) P.grade = makeGrade(GRADE[side], S.look);
+  // reflections: the sky and planet as an environment map, so metal picks up the planet's blue and the warm sky
+  if (S.envI) {
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(back, 0, 0.01, 100).texture;
+    scene.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = S.envI; });
+    cam.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = S.envI; });
+  }
   return P;
 }
 
@@ -469,15 +501,25 @@ export function createPanel(side, canvas, size) {
 // map, applied to the WebGL layer only. The rendered frame is copied to a texture and drawn back through it.
 const GRADE_FS = `
 uniform sampler2D tSrc; uniform sampler2D tLut; uniform sampler2D tGain; varying vec2 vUv;
+uniform vec2 uPx; uniform float uSoft; uniform float uVig; uniform float uGrain; uniform float uTime;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime * 17.0) * 43758.5453); }
 void main(){
   vec3 c = texture2D(tSrc, vUv).rgb;
+  vec3 b = 0.25 * (texture2D(tSrc, vUv + vec2(uPx.x, 0.0)).rgb + texture2D(tSrc, vUv - vec2(uPx.x, 0.0)).rgb
+                 + texture2D(tSrc, vUv + vec2(0.0, uPx.y)).rgb + texture2D(tSrc, vUv - vec2(0.0, uPx.y)).rgb);
+  c = mix(c, b, uSoft);
   vec3 o = vec3(texture2D(tLut, vec2((c.r * 255.0 + 0.5) / 256.0, 0.5)).r,
                 texture2D(tLut, vec2((c.g * 255.0 + 0.5) / 256.0, 0.5)).g,
                 texture2D(tLut, vec2((c.b * 255.0 + 0.5) / 256.0, 0.5)).b);
   float g = texture2D(tGain, vUv).r * 2.0;
-  gl_FragColor = vec4(clamp(o * g, 0.0, 1.0), 1.0);
+  o *= g;
+  vec2 d = vUv - 0.5;
+  o *= 1.0 - uVig * dot(d, d) * 2.0;
+  o += (hash(floor(vUv / uPx)) - 0.5) * uGrain;
+  gl_FragColor = vec4(clamp(o, 0.0, 1.0), 1.0);
 }`;
-function makeGrade(G) {
+function makeGrade(G, look = {}) {
+  G = G || {lut: [0, 1, 2].map(() => Array.from({length: 256}, (_, i) => i)), gain: [[1]]};
   const lut = new Uint8Array(256 * 4);
   for (let i = 0; i < 256; i++) {
     for (let c = 0; c < 3; c++) lut[i * 4 + c] = Math.max(0, Math.min(255, Math.round(G.lut[c][i])));
@@ -497,7 +539,8 @@ function makeGrade(G) {
   gainTex.magFilter = gainTex.minFilter = THREE.LinearFilter;
   gainTex.needsUpdate = true;
   const mat = new THREE.ShaderMaterial({
-    uniforms: {tSrc: {value: null}, tLut: {value: lutTex}, tGain: {value: gainTex}},
+    uniforms: {tSrc: {value: null}, tLut: {value: lutTex}, tGain: {value: gainTex}, uPx: {value: new THREE.Vector2()},
+      uSoft: {value: look.soft ?? 0}, uVig: {value: look.vig ?? 0}, uGrain: {value: look.grain ?? 0}, uTime: {value: 0}},
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: GRADE_FS,
     depthTest: false,
@@ -507,8 +550,9 @@ function makeGrade(G) {
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
   return {scene, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat, tex: null, size: new THREE.Vector2()};
 }
-function applyGrade(P) {
+function applyGrade(P, t = 0) {
   const g = P.grade;
+  g.mat.uniforms.uTime.value = t;
   const r = P.renderer;
   const sz = r.getDrawingBufferSize(new THREE.Vector2());
   if (!g.tex || !sz.equals(g.size)) {
@@ -516,6 +560,7 @@ function applyGrade(P) {
     g.tex = new THREE.FramebufferTexture(sz.x, sz.y);
     g.size.copy(sz);
     g.mat.uniforms.tSrc.value = g.tex;
+    g.mat.uniforms.uPx.value.set(1 / sz.x, 1 / sz.y);
   }
   r.copyFramebufferToTexture(g.tex, new THREE.Vector2(0, 0));
   r.render(g.scene, g.cam);
@@ -543,8 +588,9 @@ export function drawPanel(P, t, c, shade = 1) {
     cg.position.set(-430 - t * 25, 330 + t * 4, 220);
     cg.rotation.set(deg(-8), deg(-35), 0);
   } else {
-    cg.position.set(-60 - t * 55, 20 + t * 6, 1500);
-    cg.rotation.set(0, deg(-20), 0);
+    // measured: about 650 m ahead, left of the station at 0.5 s; the camera passes it about 280 m off at 2 s
+    cg.position.set(-131 - t * 15.6, -196 + t * 14.5, 1494 - t * 15.6); // solved from the fitted camera (solve at 0.5 s and 2 s)
+    cg.rotation.set(0, deg(-12), deg(4));
   }
   // inside the core the ship falls into shade
   P.ship.traverse((o) => {
@@ -558,5 +604,5 @@ export function drawPanel(P, t, c, shade = 1) {
   r.render(P.back, P.backCam);
   r.clearDepth();
   r.render(P.scene, P.cam);
-  if (P.grade && !P.noGrade) applyGrade(P);
+  if (P.grade && !P.noGrade) applyGrade(P, t);
 }
