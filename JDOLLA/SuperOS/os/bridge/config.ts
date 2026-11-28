@@ -62,6 +62,8 @@ export const LocalConfigSchema = z.strictObject({
   claudeBin: z.string().min(1).max(260).optional(),
   /** Path to blender.exe on this PC, for `npm run blender:check` and the Blender skills. Wins over BLENDER and PATH. */
   blenderBin: z.string().min(1).max(260).optional(),
+  /** Path to ffmpeg.exe on this PC, for `npm run ffmpeg:check` and the video skills. Wins over FFMPEG and PATH. */
+  ffmpegBin: z.string().min(1).max(260).optional(),
 });
 export type LocalConfig = z.infer<typeof LocalConfigSchema>;
 export const localConfigPath = (p: Paths): string => path.join(p.os, "config", "os.local.json");
