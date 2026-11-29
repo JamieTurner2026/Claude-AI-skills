@@ -112,13 +112,18 @@ function stationA(L = STATION_A) {
   const mats = [std(0x3c424a), std(0x4a5058), std(0x30353c)];
   const parts = [];
   const add = (x, y, z, sx, sy, sz, rz, m) => parts.push({x, y, z, sx, sy, sz, rz, m});
-  // outer ring: chunky segments with jitter
-  const N = 120;
+  const discR = L.discIn + L.discStep * 5 + 14;
+  // outer ring (hand-built from 1.5x crops): a thick continuous wall of packed blocks, with greebles on its faces
+  const N = 144;
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2;
-    const R = L.outer + (r() - 0.5) * 12;
-    add(Math.cos(a) * R, Math.sin(a) * R, 30 + (r() - 0.5) * 14, 66 + r() * 12, 34 + r() * 8, 80 + r() * 20, a, (i % 3));
-    if (r() < 0.6) add(Math.cos(a) * (R + 36), Math.sin(a) * (R + 36), (r() - 0.5) * 24, 22, 16 + r() * 12, 24 + r() * 16, a, 2);
+    const R = L.outer + (r() - 0.5) * 6;
+    const len = ((2 * Math.PI * R) / N) * 1.08; // slight overlap: no gaps
+    add(Math.cos(a) * R, Math.sin(a) * R, 30 + (r() - 0.5) * 8, 58 + r() * 10, len, 84 + r() * 14, a, i % 5 === 0 ? 2 : i % 2);
+    // greebles: inner face, front face and rim
+    if (r() < 0.8) add(Math.cos(a) * (R - 34), Math.sin(a) * (R - 34), 30 + (r() - 0.5) * 60, 8 + r() * 8, len * (0.4 + r() * 0.6), 10 + r() * 24, a, 2);
+    if (r() < 0.7) add(Math.cos(a) * (R + (r() - 0.5) * 30), Math.sin(a) * (R + (r() - 0.5) * 30), 78 + r() * 6, 10 + r() * 18, len * (0.3 + r() * 0.5), 6 + r() * 6, a, r() < 0.5 ? 0 : 1);
+    if (r() < 0.5) add(Math.cos(a) * (R + 36), Math.sin(a) * (R + 36), 30 + (r() - 0.5) * 50, 10 + r() * 10, len * 0.7, 14 + r() * 20, a, 2);
   }
   // middle ring: plates in arcs
   for (let i = 0; i < 96; i++) {
@@ -129,29 +134,19 @@ function stationA(L = STATION_A) {
   // spokes
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-    for (let s = L.discIn + L.discStep * 5 + 10; s < L.outer - 5; s += 26) add(Math.cos(a) * s, Math.sin(a) * s, 0, 24, 6, 6, a, 2);
+    for (let s = discR + 30; s < L.outer - 5; s += 26) add(Math.cos(a) * s, Math.sin(a) * s, 0, 24, 6, 6, a, 2);
   }
-  // inner disc: concentric rings of panels with a hole
-  for (let ring = 0; ring < 6; ring++) {
-    const R = L.discIn + ring * L.discStep;
-    const n = Math.round((2 * Math.PI * R) / 21);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      add(Math.cos(a) * R, Math.sin(a) * R, -ring * 2 + (r() - 0.5) * 3, 28, 20.5, 10 + r() * 6, a, ring % 2 ? 0 : 2);
-    }
+  // teeth: spaced blocks just outside the core disc
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2 + 0.04;
+    add(Math.cos(a) * (discR + 26), Math.sin(a) * (discR + 26), 8, 20, 18, 26, a, i % 2);
   }
-  // tunnel: short cylinder of plates round the hole
-  for (let zz = 0; zz < 1; zz++)
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
-      add(Math.cos(a) * (L.discIn - 11), Math.sin(a) * (L.discIn - 11), -10 - zz * 22, 6, 11.5, 21, a, zz % 2);
-    }
-  // debris
-  for (let i = 0; i < 60; i++) {
+  // a little debris, near the teeth
+  for (let i = 0; i < 24; i++) {
     const a = r() * Math.PI * 2;
-    const R = L.middle - 100 + r() * (L.outer - L.middle + 180);
-    const s = 6 + r() * 16;
-    add(Math.cos(a) * R, Math.sin(a) * R, (r() - 0.5) * 140 + 30, s, s * (0.5 + r()), s, r() * 3, i % 3);
+    const R = discR + 40 + r() * 120;
+    const sz = 8 + r() * 12;
+    add(Math.cos(a) * R, Math.sin(a) * R, (r() - 0.5) * 80 + 20, sz, sz * (0.5 + r()), sz, r() * 3, i % 3);
   }
   for (let m = 0; m < 3; m++) {
     const list = parts.filter((p) => p.m === m);
@@ -166,20 +161,74 @@ function stationA(L = STATION_A) {
     });
     g.add(im);
   }
-  // cargo hauler (top left at the start)
+  // core disc: flat, low contrast, a dartboard of panels (concentric rings, radial seams, a few lit panels)
+  const dc = document.createElement('canvas');
+  dc.width = dc.height = 1024;
+  const dx = dc.getContext('2d');
+  const C = 512;
+  const k = 512 / discR;
+  dx.fillStyle = '#3c434c';
+  dx.fillRect(0, 0, 1024, 1024);
+  const dr = rand(21);
+  for (let ring = 0; ring < 7; ring++) {
+    const r0 = (L.discIn + ring * (discR - L.discIn) / 7) * k;
+    const r1 = (L.discIn + (ring + 1) * (discR - L.discIn) / 7) * k;
+    const n = 12 + ring * 4;
+    for (let j = 0; j < n; j++) {
+      const a0 = (j / n) * Math.PI * 2;
+      const a1 = ((j + 1) / n) * Math.PI * 2;
+      const v = 52 + Math.floor(dr() * 9);
+      dx.fillStyle = `rgb(${v},${v + 6},${v + 14})`;
+      dx.beginPath();
+      dx.arc(C, C, r1, a0, a1);
+      dx.arc(C, C, r0, a1, a0, true);
+      dx.closePath();
+      dx.fill();
+      dx.strokeStyle = 'rgba(30,34,40,0.45)';
+      dx.lineWidth = 2;
+      dx.stroke();
+      if (dr() < 0.05) {
+        const am = (a0 + a1) / 2;
+        const rm = (r0 + r1) / 2;
+        dx.fillStyle = 'rgba(210,225,235,0.9)';
+        dx.fillRect(C + Math.cos(am) * rm - 3, C + Math.sin(am) * rm - 3, 6, 6);
+      }
+    }
+  }
+  const dtex = new THREE.CanvasTexture(dc);
+  dtex.colorSpace = THREE.SRGBColorSpace;
+  const discG = new THREE.RingGeometry(L.discIn - 8, discR, 128, 4);
+  const uvd = discG.attributes.uv;
+  const pd = discG.attributes.position;
+  for (let i = 0; i < uvd.count; i++) uvd.setXY(i, 0.5 + pd.getX(i) / (2 * discR), 0.5 + pd.getY(i) / (2 * discR));
+  const disc = new THREE.Mesh(discG, std(0xffffff, {map: dtex, roughness: 0.85, metalness: 0.1, side: THREE.DoubleSide}));
+  disc.userData.noEnv = true;
+  g.add(disc);
+  for (const [rr, w] of [[discR, 10], [L.discIn - 6, 8]]) {
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(rr, w / 2, 8, 96), mats[0]);
+    g.add(lip);
+  }
+  // cargo hauler (top left at the start): long light-grey hull with banding and a lit end cap
   const cargo = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.CylinderGeometry(34, 34, 300, 20), std(0x2c3036));
+  const cargoM = std(0x7a7f86, {metalness: 0.4, roughness: 0.5});
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(46, 46, 420, 24), cargoM);
   hull.rotation.x = Math.PI / 2;
-  hull.position.z = -150;
+  hull.position.z = -210;
   cargo.add(hull);
-  const lamp = new THREE.MeshBasicMaterial({color: 0xffb060});
+  for (let i = 0; i < 6; i++) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(48.5, 48.5, 10, 24), mats[2]);
+    band.rotation.x = Math.PI / 2;
+    band.position.z = -40 - i * 65;
+    cargo.add(band);
+  }
+  const lamp = new THREE.MeshBasicMaterial({color: 0xffb060, toneMapped: false});
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    const l = new THREE.Mesh(new THREE.SphereGeometry(5.5, 10, 8), lamp);
-    l.position.set(Math.cos(a) * 20, Math.sin(a) * 20, 1);
+    const l = new THREE.Mesh(new THREE.SphereGeometry(7, 10, 8), lamp);
+    l.position.set(Math.cos(a) * 27, Math.sin(a) * 27, 1);
     cargo.add(l);
   }
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(34, 24), std(0x1c1f24));
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(46, 24), std(0x1c1f24));
   cap.position.z = 0.5;
   cargo.add(cap);
   g.add(cargo);
@@ -578,7 +627,7 @@ export function createPanel(side, canvas, size) {
   if (S.envI) {
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(back, 0, 0.01, 100).texture;
-    scene.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = S.envI; });
+    scene.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = o.userData.noEnv ? 0.15 : S.envI; });
     cam.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = S.envI; });
   }
   return P;
