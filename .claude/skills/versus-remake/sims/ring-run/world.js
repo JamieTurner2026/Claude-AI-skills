@@ -189,6 +189,8 @@ function stationA() {
 // FUNNEL > 0 pulls outer bands toward the camera; tried 0.45 on the reference and it scored lower than flat
 const FUNNEL = 0;
 // Station B's layout, fitted to the reference with `fit.mjs model` (core radius, ring centre radii and widths).
+// SUBRINGS splits wide bands into thin rings: closer to the eye but scored −0.017 on ring-run, so off
+const SUBRINGS = false;
 export const STATION_B = {core: 176, rings: [233, 419, 708], widths: [74, 80, 10]};
 function stationB(L = STATION_B) {
   const g = new THREE.Group();
@@ -219,7 +221,7 @@ function stationB(L = STATION_B) {
   const BANDS = [];
   L.rings.forEach((rc, k) => {
     const w = L.widths[k];
-    const n = Math.max(1, Math.round((w + 10) / 22));
+    const n = SUBRINGS ? Math.max(1, Math.round((w + 10) / 22)) : 1;
     const tw = n > 1 ? (w - (n - 1) * 10) / n : w;
     for (let j = 0; j < n; j++) {
       const ri = rc - w / 2 + j * (tw + 10);
@@ -227,7 +229,7 @@ function stationB(L = STATION_B) {
     }
   });
   BANDS.forEach(([ri, ro, z, n, deep], k) => {
-    const gap = n > 1 ? 0.025 : 0;
+    const gap = n > 1 ? (SUBRINGS ? 0.025 : 0.06) : 0;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2 + gap + r() * 0.2;
       const len = (Math.PI * 2) / n - gap * 2;
