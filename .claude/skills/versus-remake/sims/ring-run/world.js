@@ -328,70 +328,140 @@ function glowSprite(color, size) {
 }
 
 function shipA() {
+  // hand-built from 1.5x crops of the reference (t = 9.6 s): rounded fuselage with a stepped spine and a rear
+  // recess holding two exhaust ports, charcoal nacelles, very wide cream wings with a panel grid and blue-grey
+  // tips, wingtip cannons with red / green navigation lights, tall raked fins on the nacelles
   const g = new THREE.Group();
-  const white = std(0xb4b1aa, {roughness: 0.6});
-  const grey = std(0x74777b, {roughness: 0.6});
-  const dark = std(0x26292e);
-  // fuselage
-  const fus = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.8, 13), white);
-  g.add(fus);
-  const spine = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 9), grey);
-  spine.position.set(0, 1.35, -1);
-  g.add(spine);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.4, 5, 4), white);
-  nose.rotation.x = -Math.PI / 2;
-  nose.rotation.y = Math.PI / 4;
-  nose.position.z = -9;
-  g.add(nose);
+  const hull = std(0xd2cec4, {roughness: 0.55, metalness: 0.1});
+  const trim = std(0xa9a7a2, {roughness: 0.6});
+  const charcoal = std(0x34373c, {roughness: 0.5, metalness: 0.45});
+  const dark = std(0x16181b, {roughness: 0.7});
+  const rrect = (w, h, r) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(-w / 2 + r, -h / 2);
+    sh.lineTo(w / 2 - r, -h / 2);
+    sh.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+    sh.lineTo(w / 2, h / 2 - r);
+    sh.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+    sh.lineTo(-w / 2 + r, h / 2);
+    sh.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+    sh.lineTo(-w / 2, -h / 2 + r);
+    sh.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+    return sh;
+  };
+  // fuselage: rounded box extruded along z (rear face at z = +6)
+  const fusG = new THREE.ExtrudeGeometry(rrect(3.2, 2.7, 0.95), {depth: 14, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.3, bevelSegments: 3, curveSegments: 6});
+  fusG.translate(0, 0, -8);
+  g.add(new THREE.Mesh(fusG, hull));
+  // rear recess and ports
+  const recess = new THREE.Mesh(new THREE.ShapeGeometry(rrect(2.5, 2.0, 0.6), 6), trim);
+  recess.position.set(0, -0.2, 6.37);
+  g.add(recess);
   for (const sx of [-0.55, 0.55]) {
-    const port = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.2), dark);
-    port.position.set(sx, -0.25, 6.55);
+    const port = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.3), dark);
+    port.position.set(sx, -0.35, 6.39);
     g.add(port);
   }
-  // swept wings
-  const wing = new THREE.Shape();
-  wing.moveTo(0, -4.5);
-  wing.lineTo(16.5, 3.4);
-  wing.lineTo(16.5, 4.6);
-  wing.lineTo(0, 5.2);
-  const wg = new THREE.ExtrudeGeometry(wing, {depth: 0.25, bevelEnabled: false});
-  for (const s of [-1, 1]) {
-    const w = new THREE.Mesh(wg, white);
-    w.rotation.x = Math.PI / 2;
-    w.rotation.y = s * deg(5);
-    w.scale.x = s;
-    w.position.set(0, -0.2, 0.5);
-    g.add(w);
-    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 7, 8), dark);
-    gun.rotation.x = Math.PI / 2;
-    gun.position.set(s * 16.6, -0.2, 3.6);
-    g.add(gun);
-    // nacelle
-    const nac = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 7.5, 20), grey);
-    nac.rotation.x = Math.PI / 2;
-    nac.position.set(s * 3.6, -0.1, 3.2);
-    g.add(nac);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.18, 8, 24), dark);
-    ring.position.set(s * 3.6, -0.1, 6.95);
-    g.add(ring);
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), new THREE.MeshBasicMaterial({color: 0x70ddd2, toneMapped: false}));
-    glow.position.set(s * 3.6, -0.1, 6.97);
-    g.add(glow);
-    const sp = glowSprite('rgba(60,230,220,0.9)', 3.0);
-    sp.position.set(s * 3.6, -0.1, 7.3);
+  const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.13, 10), new THREE.MeshBasicMaterial({color: 0xffffff, toneMapped: false}));
+  lamp.position.set(0, 0.62, 6.4);
+  g.add(lamp);
+  // stepped spine on top
+  [[2.1, 0.45, 9, 1.55], [1.5, 0.4, 7.5, 1.95], [0.9, 0.35, 6, 2.3]].forEach(([w, h, l, y], k) => {
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), k % 2 ? trim : hull);
+    sp.position.set(0, y, 0.5 - k * 0.6);
     g.add(sp);
-    // tall fin on each nacelle, canted outward
+  });
+  for (const sx of [-0.85, 0.85]) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 4), dark);
+    rib.position.set(sx, 1.75, 2.5);
+    g.add(rib);
+  }
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({color: 0x0c1014, metalness: 0.8, roughness: 0.15}));
+  canopy.scale.set(1, 0.7, 1.9);
+  canopy.position.set(0, 1.3, -5.4);
+  g.add(canopy);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.55, 4.5, 12), hull);
+  nose.rotation.x = -Math.PI / 2;
+  nose.scale.set(1, 0.85, 1);
+  nose.position.z = -10.4;
+  g.add(nose);
+  // wings: texture with a panel grid and blue-grey tips
+  const wc = document.createElement('canvas');
+  wc.width = 512;
+  wc.height = 128;
+  const wx = wc.getContext('2d');
+  wx.fillStyle = '#ffffff';
+  wx.fillRect(0, 0, 512, 128);
+  wx.fillStyle = '#6f7c8a';
+  wx.fillRect(400, 0, 112, 128);
+  wx.strokeStyle = 'rgba(80,76,70,0.5)';
+  wx.lineWidth = 2;
+  for (let i = 1; i < 8; i++) { wx.beginPath(); wx.moveTo(i * 56, 0); wx.lineTo(i * 56, 128); wx.stroke(); }
+  wx.beginPath(); wx.moveTo(0, 64); wx.lineTo(512, 64); wx.stroke();
+  const wt = new THREE.CanvasTexture(wc);
+  wt.colorSpace = THREE.SRGBColorSpace;
+  const wingM = std(0xd8d0c0, {roughness: 0.6, map: wt});
+  const wing = new THREE.Shape();
+  // shape x = span (from the fuselage side), y = chord along z (negative = forward)
+  wing.moveTo(1.5, -3.6);
+  wing.lineTo(19, 2.4);
+  wing.lineTo(19, 3.5);
+  wing.lineTo(1.5, 4.6);
+  const wg = new THREE.ExtrudeGeometry(wing, {depth: 0.22, bevelEnabled: false});
+  const uv = wg.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - 1.5) / 17.5, (uv.getY(i) + 3.6) / 8.2);
+  for (const s of [-1, 1]) {
+    const w = new THREE.Mesh(wg, wingM);
+    w.rotation.x = Math.PI / 2; // shape y -> +z (back)
+    w.scale.x = s;
+    const wg2 = new THREE.Group();
+    wg2.add(w);
+    wg2.rotation.z = s * deg(3); // slight dihedral
+    wg2.position.set(0, 0.55, 0); // wings sit high on the nacelles
+    g.add(wg2);
+    // wingtip cannon with a navigation light
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 9, 10), charcoal);
+    gun.rotation.x = Math.PI / 2;
+    gun.position.set(s * 19.1, 0.55 + 19.1 * Math.tan(deg(3)), 0.6);
+    g.add(gun);
+    const nav = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({color: s < 0 ? 0xff3040 : 0x30ff70, toneMapped: false}));
+    nav.position.set(s * 19.1, gun.position.y, 5.2);
+    g.add(nav);
+    // nacelle
+    // nacelle: light grey forward body, charcoal rear section at the nozzle
+    const nacF = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.38, 5.5, 24), trim);
+    nacF.rotation.x = Math.PI / 2;
+    nacF.position.set(s * 4.1, -0.2, -0.4);
+    g.add(nacF);
+    const nac = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 4.0, 24), charcoal);
+    nac.rotation.x = Math.PI / 2;
+    nac.position.set(s * 4.1, -0.2, 4.35);
+    g.add(nac);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.38, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), trim);
+    cap.rotation.x = -Math.PI / 2;
+    cap.position.set(s * 4.1, -0.2, -3.15);
+    g.add(cap);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.2, 10, 28), dark);
+    ring.position.set(s * 4.1, -0.2, 6.35);
+    g.add(ring);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(1.1, 28), new THREE.MeshBasicMaterial({color: 0x70ddd2, toneMapped: false}));
+    glow.position.set(s * 4.1, -0.2, 6.37);
+    g.add(glow);
+    const sp = glowSprite('rgba(60,230,220,0.9)', 3.2);
+    sp.position.set(s * 4.1, -0.2, 6.7);
+    g.add(sp);
+    // tall raked fin on the nacelle, canted outward
     const fin = new THREE.Shape();
-    fin.moveTo(-3.2, 0);
-    fin.lineTo(2.2, 0);
-    fin.lineTo(2.9, 5.2);
-    fin.lineTo(1.6, 5.2);
-    const fm = new THREE.Mesh(new THREE.ExtrudeGeometry(fin, {depth: 0.32, bevelEnabled: false}), s < 0 ? white : grey);
+    fin.moveTo(-2.6, 0);
+    fin.lineTo(2.6, 0);
+    fin.lineTo(3.6, 6.2);
+    fin.lineTo(2.3, 6.2);
+    const fm = new THREE.Mesh(new THREE.ExtrudeGeometry(fin, {depth: 0.3, bevelEnabled: false}), hull);
     fm.rotation.y = -Math.PI / 2;
     const fg = new THREE.Group();
     fg.add(fm);
-    fg.position.set(s * 3.6, 1.0, 3.6);
-    fg.rotation.z = s * deg(-16);
+    fg.position.set(s * 3.6, 1.0, 2.2);
+    fg.rotation.z = s * deg(-12);
     g.add(fg);
   }
   return g;
@@ -452,7 +522,7 @@ export const STYLES = {
     sky: {glowDir: [-0.75, 0.45, -0.5], glow: [0.22, 0.16, 0.11], skyBase: [0.085, 0.078, 0.07], stars: 0.002},
     planet: {planetDir: [-0.141, -0.530, -0.836], planetAng: 54.1, sun: [-0.6, 0.6, 0.5], deep: [0.035, 0.14, 0.19], shallow: [0.4, 0.6, 0.72], hazePow: 2.2, cloud: [0.82, 0.86, 0.9], rim: [0.5, 0.7, 0.85], cloudBlock: 90, cloudAmt: 0.02, cloudScale: 34, planetSpin: [0.3, 0.2, 0], land: [0.2, 0.3, 0.3], landAmt: 0},
     light: {sun: [-0.5, 0.8, 0.6], sunI: 2.6, amb: 0.55, hemiSky: 0x9ec6de, hemiGround: 0x1a2a38},
-    ship: {pos: [0.05, -7.28, -35.16], rot: [deg(7.46), 0, 0], scale: 1},
+    ship: {pos: [-0.14, -8.36, -35.8], rot: [deg(6.21), 0, 0], scale: 1},
     envI: 0.6,
     look: {soft: 0.9, vig: 0.35, grain: 0.02},
     fov: 60,
