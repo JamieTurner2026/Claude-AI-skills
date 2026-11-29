@@ -5,6 +5,9 @@
 //           per sample time, Nelder-Mead over the camera deltas (d az el yaw pitch roll ox oy) that minimise the
 //           difference between the panel's 3D render and the reference panel (grey, blurred, HUD boxes masked).
 //           Rows go into cam_fix.json under SIDE; rows outside the fitted range are kept.
+//   model:  node scripts/fit.mjs model SIM_DIR REF.mp4 B --times 1,3,5,7
+//           station layout (window.FILM.STATION_B: core radius, ring radii and widths) fitted over all the given
+//           times at once, camera fixed; prints the layout to paste into STATION_B. Refit the camera afterwards.
 //   ship:   node scripts/fit.mjs ship SIM_DIR REF.mp4 SIDE --times 2,9.5
 //           one pose for the camera-attached ship (x y z pitch yaw roll), fitted over all the given times at once.
 //           Prints the pose to paste into STYLES[SIDE].ship in world.js. --sym keeps yaw and roll at 0 (a ship
@@ -180,6 +183,40 @@ if (MODE === 'ship') {
     return `pos: [${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)}], rot: [deg(${d(q.x)}), deg(${d(q.y)}), deg(${d(q.z)})]`;
   }, r.x);
   console.log(`ship ${SIDE}: mse ${before.toFixed(1)} → ${r.v.toFixed(1)} (${r.evals} evals)\n  ${pose}`);
+} else if (MODE === 'model') {
+  // station layout (core radius, ring centre radii, ring widths) over all the given times at once
+  const base = await page.evaluate(() => window.FILM.STATION_B);
+  const flat = [base.core, ...base.rings, ...base.widths];
+  const scale = [12, 15, 20, 30, 4, 5, 6];
+  // constrained to a plausible layout: an unconstrained fit fills the view with one dark disc, which lowers the
+  // pixel error but looks nothing like rings
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const toL = (x) => {
+    const widths = [4, 5, 6].map((i) => clamp(flat[i] + x[i] * scale[i], 10, 80));
+    const core = clamp(flat[0] + x[0] * scale[0], 100, 220);
+    const rings = [];
+    let lo = core + 20;
+    [1, 2, 3].forEach((i, k) => {
+      const rc = Math.max(lo + widths[k] / 2, flat[i] + x[i] * scale[i]);
+      rings.push(rc);
+      lo = rc + widths[k] / 2 + 20;
+    });
+    return {core, rings, widths};
+  };
+  const f = (x) => page.evaluate(([L, times, SIDE]) => {
+    const F = window.FILM;
+    F.rebuild(L);
+    let s = 0;
+    for (const t of times) s += F.loss(t, F.fittedCam(SIDE, t));
+    return s / times.length;
+  }, [toL(x), times, SIDE]);
+  const x0 = Array(7).fill(0);
+  const before = await f(x0);
+  const r = await nelderMead(f, x0, EVALS);
+  const L = toL(r.x);
+  const round = (v) => Math.round(v);
+  console.log(`model ${SIDE}: mse ${before.toFixed(1)} → ${r.v.toFixed(1)} (${r.evals} evals)`);
+  console.log(`  STATION_B = {core: ${round(L.core)}, rings: [${L.rings.map(round).join(', ')}], widths: [${L.widths.map(round).join(', ')}]}`);
 } else {
   const KEYS = (opt('keys', 'd,az,el,yaw,pitch,roll')).split(',');
   const SCALE = {d: 30, az: 1.5, el: 1.5, yaw: 0.6, pitch: 0.6, roll: 1.5, ox: 15, oy: 15};

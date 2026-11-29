@@ -188,7 +188,9 @@ function stationA() {
 // Radii measured from the reference at t = 5 s (distance 1,050 m): bands of segmented arcs round a dark core.
 // FUNNEL > 0 pulls outer bands toward the camera; tried 0.45 on the reference and it scored lower than flat
 const FUNNEL = 0;
-function stationB() {
+// Station B's layout, fitted to the reference with `fit.mjs model` (core radius, ring centre radii and widths).
+export const STATION_B = {core: 176, rings: [233, 419, 708], widths: [74, 80, 10]};
+function stationB(L = STATION_B) {
   const g = new THREE.Group();
   const r = rand(11);
   const band = std(0x34373d, {metalness: 0.45, roughness: 0.55});
@@ -200,21 +202,32 @@ function stationB() {
   const parts = [];
   const add = (x, y, z, sx, sy, sz, rz, m) => parts.push({x, y, z, sx, sy, sz, rz, m});
   // core disc with the hole
-  const core = new THREE.Mesh(new THREE.RingGeometry(40, 187, 96, 2), new THREE.MeshStandardMaterial({color: 0x0f1317, roughness: 0.9, side: THREE.DoubleSide}));
+  const core = new THREE.Mesh(new THREE.RingGeometry(40, L.core, 96, 2), new THREE.MeshStandardMaterial({color: 0x0f1317, roughness: 0.9, side: THREE.DoubleSide}));
   g.add(core);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(41, 2.5, 8, 64), edge);
   g.add(lip);
   for (let i = 0; i < 90; i++) {
     const a = r() * Math.PI * 2;
-    const R = 50 + r() * 132;
+    const R = 50 + r() * (L.core - 55);
     add(Math.cos(a) * R, Math.sin(a) * R, 3, 5 + r() * 14, 3 + r() * 6, 3, a, 1);
   }
   // segmented bands [inner, outer, z, segments]
   // open structure (measured at 0.5 s): thin rings that are deep tubes, so close up they read as wide bands
   // [inner, outer, z, segments, depth]
-  const BANDS = [[250, 274, 20, 12, 120], [356, 388, 50, 16, 170], [566, 606, 30, 1, 100]];
+  const SEGS = [12, 16, 1], Z = [20, 50, 30], DEEP = [120, 170, 100];
+  // a wide band is a stack of thin rings (about 12 m each with 10 m gaps), as in the reference
+  const BANDS = [];
+  L.rings.forEach((rc, k) => {
+    const w = L.widths[k];
+    const n = Math.max(1, Math.round((w + 10) / 22));
+    const tw = n > 1 ? (w - (n - 1) * 10) / n : w;
+    for (let j = 0; j < n; j++) {
+      const ri = rc - w / 2 + j * (tw + 10);
+      BANDS.push([ri, ri + tw, Z[k] + j * 6, n > 1 ? 18 + j * 4 : SEGS[k], n > 1 ? 70 : DEEP[k]]);
+    }
+  });
   BANDS.forEach(([ri, ro, z, n, deep], k) => {
-    const gap = n > 1 ? 0.06 : 0;
+    const gap = n > 1 ? 0.025 : 0;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2 + gap + r() * 0.2;
       const len = (Math.PI * 2) / n - gap * 2;
@@ -605,4 +618,13 @@ export function drawPanel(P, t, c, shade = 1) {
   r.clearDepth();
   r.render(P.scene, P.cam);
   if (P.grade && !P.noGrade) applyGrade(P, t);
+}
+
+// Swap panel B's station for one with another layout (used by fit.mjs model); keeps the cargo motion working.
+export function rebuildStationB(P, L) {
+  P.scene.remove(P.station.group);
+  P.station.group.traverse((o) => o.geometry?.dispose());
+  P.station = stationB(L);
+  P.scene.add(P.station.group);
+  if (P.scene.environment) P.station.group.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = P.S.envI; });
 }
