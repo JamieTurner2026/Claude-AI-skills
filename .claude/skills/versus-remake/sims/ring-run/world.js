@@ -758,7 +758,7 @@ export function drawPanel(P, t, c, shade = 1) {
     cg.rotation.set(deg(3), deg(10), 0);
   } else {
     // measured: about 650 m ahead, left of the station at 0.5 s; the camera passes it about 280 m off at 2 s
-    cg.position.set(-131 - t * 15.6, -196 + t * 14.5, 1494 - t * 15.6); // solved from the fitted camera (solve at 0.5 s and 2 s)
+    cg.position.set(-114.5 + t * -54.5, -194.2 + t * 52.9, 1495.3 + t * -16.7); // solved from the fitted camera at 0.5 s and 2 s
     cg.rotation.set(0, deg(-12), deg(4));
   }
   // inside the core the ship falls into shade
