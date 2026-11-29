@@ -548,51 +548,103 @@ function shipA() {
 }
 
 function shipB() {
-  // original box-wing: central hull, an upper and a lower straight wing, end plates, an engine at each wing root
+  // original twin-deck interceptor (not the reference's starfighter): a tapered panelled hull, upper and lower swept
+  // wings in parallel, four banded engine pods at the wing roots, long wingtip barrels with heat-sink blocks
   const g = new THREE.Group();
-  const hullM = std(0x222428, {metalness: 0.5, roughness: 0.45});
-  const panelM = std(0x3a3c40, {metalness: 0.4, roughness: 0.5});
-  const dark = std(0x24272c, {metalness: 0.4});
-  const amber = new THREE.MeshBasicMaterial({color: 0xffa24a});
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.0, 14), hullM);
+  const panelTex = (base, line, accent) => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = base;
+    x.fillRect(0, 0, 512, 128);
+    const rr = rand(5);
+    for (let i = 0; i < 40; i++) {
+      x.fillStyle = `rgba(255,255,255,${(rr() * 0.06).toFixed(3)})`;
+      x.fillRect(rr() * 512, rr() * 128, 20 + rr() * 60, 8 + rr() * 30);
+    }
+    x.strokeStyle = line;
+    x.lineWidth = 2;
+    for (let i = 1; i < 9; i++) { x.beginPath(); x.moveTo(i * 57, 0); x.lineTo(i * 57, 128); x.stroke(); }
+    x.beginPath(); x.moveTo(0, 64); x.lineTo(512, 64); x.stroke();
+    if (accent) { x.fillStyle = accent; x.fillRect(300, 0, 46, 128); }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const hullM = std(0xffffff, {metalness: 0.5, roughness: 0.5, map: panelTex('#22252a', 'rgba(8,10,12,0.6)')});
+  const wingM = std(0xffffff, {metalness: 0.4, roughness: 0.55, map: panelTex('#3c3f44', 'rgba(18,20,22,0.55)', '#2c3440')});
+  const podM = std(0x26292d, {metalness: 0.35, roughness: 0.6});
+  podM.userData.lowEnv = true;
+  const dark = std(0x16181b, {metalness: 0.4, roughness: 0.6});
+  const glass = new THREE.MeshStandardMaterial({color: 0x0b0f13, metalness: 0.85, roughness: 0.15});
+  // hull: tapered octagonal body
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.9, 16, 8), hullM);
+  hull.rotation.x = Math.PI / 2;
+  hull.position.z = -1.5;
   g.add(hull);
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 6), panelM);
-  nose.position.z = -9.5;
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.4, 5, 8), hullM);
+  nose.rotation.x = -Math.PI / 2;
+  nose.position.z = -12;
   g.add(nose);
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), glass);
+  canopy.scale.set(1, 0.7, 2.2);
+  canopy.position.set(0, 1.25, -6);
+  g.add(canopy);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 1.2), dark);
+  tail.position.z = 6.8;
+  g.add(tail);
+  // wings: swept trapezoids, upper and lower decks in parallel
+  const wing = new THREE.Shape();
+  wing.moveTo(1.5, -2.2);
+  wing.lineTo(14.5, 1.0);
+  wing.lineTo(14.5, 3.2);
+  wing.lineTo(1.5, 3.4);
+  const wg = new THREE.ExtrudeGeometry(wing, {depth: 0.28, bevelEnabled: false});
+  const uv = wg.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - 1.5) / 13, (uv.getY(i) + 2.2) / 5.6);
   for (const sy of [1, -1]) {
-    const w = new THREE.Mesh(new THREE.BoxGeometry(26, 0.3, 3.2), panelM);
-    w.position.set(0, sy * 2.6, 2.2);
-    w.rotation.z = 0;
-    g.add(w);
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(26, 0.35, 0.5), dark);
-    edge.position.set(0, sy * 2.6, 4.1);
-    g.add(edge);
     for (const sx of [-1, 1]) {
-      const nac = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 8, 22), hullM);
-      nac.rotation.x = Math.PI / 2;
-      nac.position.set(sx * 3.9, sy * 2.6, 2.2);
-      g.add(nac);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.2, 8, 24), dark);
-      ring.position.set(sx * 3.9, sy * 2.6, 5.95);
+      const w = new THREE.Mesh(wg, wingM);
+      w.rotation.x = Math.PI / 2;
+      w.scale.x = sx;
+      w.position.set(0, sy * 2.6, 0.5);
+      g.add(w);
+      // banded engine pod at the wing root
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 6, 22), podM);
+      pod.rotation.x = Math.PI / 2;
+      pod.position.set(sx * 3.9, sy * 2.6, 3.0);
+      g.add(pod);
+      for (const bz of [1.0, 2.4, 3.8]) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(1.24, 0.12, 6, 22), dark);
+        band.position.set(sx * 3.9, sy * 2.6, bz);
+        g.add(band);
+      }
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.2, 8, 24), dark);
+      ring.position.set(sx * 3.9, sy * 2.6, 6.02);
       g.add(ring);
-      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.8, 24), new THREE.MeshBasicMaterial({color: 0x70ddd2, toneMapped: false}));
-      glow.position.set(sx * 3.9, sy * 2.6, 5.97);
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.92, 24), new THREE.MeshBasicMaterial({color: 0x70ddd2, toneMapped: false}));
+      glow.position.set(sx * 3.9, sy * 2.6, 6.04);
       g.add(glow);
-      const sp = glowSprite('rgba(60,230,220,0.9)', 2.4);
-      sp.position.set(sx * 3.9, sy * 2.6, 6.3);
+      const sp = glowSprite('rgba(60,230,220,0.9)', 2.1);
+      sp.position.set(sx * 3.9, sy * 2.6, 6.4);
       g.add(sp);
-      const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 8, 8), dark);
+      // wingtip barrel with a heat-sink block
+      const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 11, 8), podM);
       gun.rotation.x = Math.PI / 2;
-      gun.position.set(sx * 13.2, sy * 2.6, 0.5);
+      gun.position.set(sx * 14.6, sy * 2.6, -1.5);
       g.add(gun);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), amber);
-      lamp.position.set(sx * 13.2, sy * 2.6, 4.1);
-      g.add(lamp);
+      const sink = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 2.4), dark);
+      sink.position.set(sx * 14.6, sy * 2.6, 2.6);
+      g.add(sink);
     }
   }
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 3), new THREE.MeshStandardMaterial({color: 0x101418, metalness: 0.8, roughness: 0.2}));
-  canopy.position.set(0, 1.8, -4);
-  g.add(canopy);
+  // struts between the decks beside the hull
+  for (const sx of [-1, 1]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5.2, 3.6), hullM);
+    strut.position.set(sx * 2.0, 0, 1.2);
+    g.add(strut);
+  }
   return g;
 }
 
@@ -611,7 +663,7 @@ export const STYLES = {
     sky: {glowDir: [0.8, 0.45, -0.4], glow: [0.95, 0.72, 0.58], skyBase: [0.07, 0.065, 0.06], stars: 0.002, spread: 1.6},
     planet: {planetDir: [-0.156, -0.545, -0.824], planetAng: 54.55, sun: [0.6, 0.6, 0.5], deep: [0.03, 0.1, 0.14], shallow: [0.42, 0.58, 0.64], hazePow: 2.2, cloud: [0.8, 0.84, 0.86], rim: [0.5, 0.68, 0.8], cloudBlock: 0, cloudAmt: 0.0, cloudScale: 75, planetSpin: [0.1, 0.4, 0], land: [0.25, 0.32, 0.3], landAmt: 0.25},
     light: {sun: [0.6, 0.7, 0.5], sunI: 3.0, amb: 0.35, hemiSky: 0xb0c8d8, hemiGround: 0x20262e},
-    ship: {pos: [0.13, -4.85, -34.05], rot: [deg(13.7), 0, 0], glow: 3.2},
+    ship: {pos: [0, -5.19, -34.34], rot: [deg(16.62), 0, 0], glow: 3.2},
     exposure: 1.3,
     envI: 0.6,
     look: {soft: 0.9, vig: 0.35, grain: 0.02},
@@ -659,7 +711,7 @@ export function createPanel(side, canvas, size) {
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(back, 0, 0.01, 100).texture;
     scene.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = o.userData.noEnv ? 0.15 : S.envI; });
-    cam.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = S.envI; });
+    cam.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = o.material.userData.lowEnv ? 0.15 : S.envI; });
   }
   return P;
 }
