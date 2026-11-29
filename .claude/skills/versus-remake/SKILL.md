@@ -74,6 +74,17 @@ node scripts/fit.mjs camera SIM_DIR REF.mp4 A --times $(python3 -c "print(','.jo
 - **Colour grade:** `scripts/fit_grade.py` fits a per-channel tone curve and a smooth brightness map to the reference. Keep it only on panels where it scores (ring-run: panel A only).
 - **Tone match by darkening or exposure, not by curves:** darker hull materials on ship B and exposure 1.3 on panel B both scored better than grading that panel.
 
+## Hand-build the models last
+
+Once the camera, layout and look layer stop paying, rebuild each object from 1.5x crops of the reference, biggest on screen first: the chase ship (every frame), then the target structure.
+
+1. Crop the object from the reference and the remake at the same time and list the differences: silhouette, proportions, two-tone areas, lights, surface detail.
+2. Build it, refit its pose (`fit.mjs ship --sym`) or layout (`fit.mjs model`), then refit that panel's camera.
+3. Measure colour and contrast in a patch (mean and standard deviation) and match both. On ring-run's station core the first build was 50% too bright, which cost 0.04.
+4. Place moving props (haulers, shuttles) by casting rays from the fitted camera through where the reference shows them, at the distance their size implies.
+
+On ring-run this took the whole frame from 0.843 to 0.847. Several plausible details scored lower and are behind switches, off: a flat textured core, block teeth, a forward core and thin stacked rings (`references/ring-run.md`).
+
 ## Keep only what scores
 
 Test every model change against the stills and revert it if the panel's score drops, even when it looks closer. On ring-run these all looked plausible and scored lower: a larger ship, a funnel-shaped station and wings reaching the panel edges (`references/ring-run.md`). Change one thing per pass so each result is attributable. When three or four model changes in a row fail to help, render the full video, report and stop.

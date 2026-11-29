@@ -271,8 +271,9 @@ const FUNNEL = 0;
 const SUBRINGS = false;
 // measured at 1 s and 6 s: a 166 m dark core (46 m hole), three bands and a heavy lit outer ring at 572 m
 // (an earlier fitted layout, {core: 176, rings: [233, 419, 708], widths: [74, 80, 10]}, put a thin ring far out instead)
-// remeasured at 4 s (distance 1,296 m): a 100 m core with a 45 m hole and six thin rings, then the heavy outer ring
-export const STATION_B = {core: 100, hole: 45, rings: [130, 172, 215, 262, 350, 425, 572], widths: [22, 22, 22, 22, 26, 26, 56]};
+// a 4 s remeasure as six thin rings round a 100 m core ({core: 100, hole: 45, rings: [130, 172, 215, 262, 350, 425, 572],
+// widths: [22, 22, 22, 22, 26, 26, 56]}) looked closest but scored -0.021 even after a camera refit, so the 1 s / 6 s layout stays
+export const STATION_B = {core: 166, hole: 46, rings: [233, 316, 436, 572], widths: [53, 52, 82, 56]};
 function stationB(L = STATION_B) {
   const g = new THREE.Group();
   const r = rand(11);
