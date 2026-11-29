@@ -104,7 +104,9 @@ const std = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness:
 
 // ---------- station A: blocky voxel ring ----------
 // fit.mjs model A suggested {outer: 599, middle: 423, discIn: 46}: -0.003 on A, so the measured layout stays
-export const STATION_A = {outer: 550, middle: 405, discIn: 52, discStep: 29};
+// discZ moves the core toward the camera. 100 m (from the disc growth between 5 s and 7 s) scored lower, so 0.
+// (190 px -> 410 px while the readout goes 934 -> 474 m) it is about 100 m nearer the camera, radius about 209 m.
+export const STATION_A = {outer: 550, middle: 405, discIn: 52, discStep: 29, discZ: 0, blockDisc: true, teeth: 0};
 function stationA(L = STATION_A) {
   const g = new THREE.Group();
   const r = rand(7);
@@ -137,16 +139,32 @@ function stationA(L = STATION_A) {
     for (let s = discR + 30; s < L.outer - 5; s += 26) add(Math.cos(a) * s, Math.sin(a) * s, 0, 24, 6, 6, a, 2);
   }
   // teeth: spaced blocks just outside the core disc
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < (L.teeth ?? 36); i++) {
     const a = (i / 36) * Math.PI * 2 + 0.04;
-    add(Math.cos(a) * (discR + 26), Math.sin(a) * (discR + 26), 8, 20, 18, 26, a, i % 2);
+    add(Math.cos(a) * (discR + 26), Math.sin(a) * (discR + 26), 8 + (L.discZ || 0), 20, 18, 26, a, i % 2);
   }
   // a little debris, near the teeth
   for (let i = 0; i < 24; i++) {
     const a = r() * Math.PI * 2;
     const R = discR + 40 + r() * 120;
     const sz = 8 + r() * 12;
-    add(Math.cos(a) * R, Math.sin(a) * R, (r() - 0.5) * 80 + 20, sz, sz * (0.5 + r()), sz, r() * 3, i % 3);
+    add(Math.cos(a) * R, Math.sin(a) * R, (r() - 0.5) * 80 + 20 + (L.discZ || 0), sz, sz * (0.5 + r()), sz, r() * 3, i % 3);
+  }
+  // block disc (concentric rings of panels): on ring-run it matched the reference's layered core better than a flat
+  // textured disc (7 s: 0.731 vs 0.68)
+  if (L.blockDisc) {
+    for (let ring = 0; ring < 6; ring++) {
+      const R = L.discIn + ring * L.discStep;
+      const n = Math.round((2 * Math.PI * R) / 21);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        add(Math.cos(a) * R, Math.sin(a) * R, -ring * 2 + (r() - 0.5) * 3, 28, 20.5, 10 + r() * 6, a, ring % 2 ? 0 : 2);
+      }
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      add(Math.cos(a) * (L.discIn - 11), Math.sin(a) * (L.discIn - 11), -10, 6, 11.5, 21, a, 0);
+    }
   }
   for (let m = 0; m < 3; m++) {
     const list = parts.filter((p) => p.m === m);
@@ -203,9 +221,18 @@ function stationA(L = STATION_A) {
   for (let i = 0; i < uvd.count; i++) uvd.setXY(i, 0.5 + pd.getX(i) / (2 * discR), 0.5 + pd.getY(i) / (2 * discR));
   const disc = new THREE.Mesh(discG, std(0xffffff, {map: dtex, roughness: 0.85, metalness: 0.1, side: THREE.DoubleSide}));
   disc.userData.noEnv = true;
-  g.add(disc);
-  for (const [rr, w] of [[discR, 10], [L.discIn - 6, 8]]) {
+  disc.position.z = L.discZ || 0;
+  if (!L.blockDisc) g.add(disc);
+  // the core's body: a short drum from the disc back toward the ring plane
+  if (L.discZ) {
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(discR, discR * 1.04, L.discZ, 64, 1, true), mats[2]);
+    drum.rotation.x = Math.PI / 2;
+    drum.position.z = L.discZ / 2;
+    g.add(drum);
+  }
+  for (const [rr, w] of L.blockDisc ? [] : [[discR, 10], [L.discIn - 6, 8]]) {
     const lip = new THREE.Mesh(new THREE.TorusGeometry(rr, w / 2, 8, 96), mats[0]);
+    lip.position.z = L.discZ || 0;
     g.add(lip);
   }
   // cargo hauler (top left at the start): long light-grey hull with banding and a lit end cap
@@ -721,8 +748,10 @@ export function drawPanel(P, t, c, shade = 1) {
   // moving traffic
   const cg = P.station.cargo;
   if (P.side === 'A') {
-    cg.position.set(-430 - t * 25, 330 + t * 4, 220);
-    cg.rotation.set(deg(-8), deg(-35), 0);
+    // solved from the fitted camera (lit end at 175,130 px and about 900 m away at 0.5 s): it hangs near the flight
+    // path, so the camera passes it and sees its side by 2 s
+    cg.position.set(-160 + t * 4, 60 - t * 8, 1160);
+    cg.rotation.set(deg(3), deg(10), 0);
   } else {
     // measured: about 650 m ahead, left of the station at 0.5 s; the camera passes it about 280 m off at 2 s
     cg.position.set(-131 - t * 15.6, -196 + t * 14.5, 1494 - t * 15.6); // solved from the fitted camera (solve at 0.5 s and 2 s)
