@@ -271,7 +271,8 @@ const FUNNEL = 0;
 const SUBRINGS = false;
 // measured at 1 s and 6 s: a 166 m dark core (46 m hole), three bands and a heavy lit outer ring at 572 m
 // (an earlier fitted layout, {core: 176, rings: [233, 419, 708], widths: [74, 80, 10]}, put a thin ring far out instead)
-export const STATION_B = {core: 166, hole: 46, rings: [233, 316, 436, 572], widths: [53, 52, 82, 56]};
+// remeasured at 4 s (distance 1,296 m): a 100 m core with a 45 m hole and six thin rings, then the heavy outer ring
+export const STATION_B = {core: 100, hole: 45, rings: [130, 172, 215, 262, 350, 425, 572], widths: [22, 22, 22, 22, 26, 26, 56]};
 function stationB(L = STATION_B) {
   const g = new THREE.Group();
   const r = rand(11);
@@ -288,6 +289,18 @@ function stationB(L = STATION_B) {
   g.add(core);
   const lip = new THREE.Mesh(new THREE.TorusGeometry((L.hole ?? 40) + 1, 2.5, 8, 64), edge);
   g.add(lip);
+  // dark structure behind the rings: in the reference the gaps between rings read dark, not as planet
+  if (L.rings.length > 4) {
+    const back = new THREE.Mesh(new THREE.RingGeometry((L.hole ?? 40) + 4, L.rings[L.rings.length - 2] + 20, 96, 1),
+      new THREE.MeshStandardMaterial({color: 0x0e1114, roughness: 0.95, side: THREE.DoubleSide}));
+    back.position.z = -140;
+    g.add(back);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry((L.hole ?? 40) + 2, (L.hole ?? 40) + 2, 140, 48, 1, true),
+      new THREE.MeshStandardMaterial({color: 0x16191d, roughness: 0.9, side: THREE.DoubleSide}));
+    tube.rotation.x = Math.PI / 2;
+    tube.position.z = -70;
+    g.add(tube);
+  }
   for (let i = 0; i < 90; i++) {
     const a = r() * Math.PI * 2;
     const R = (L.hole ?? 40) + 10 + r() * (L.core - (L.hole ?? 40) - 15);
@@ -296,9 +309,10 @@ function stationB(L = STATION_B) {
   // segmented bands [inner, outer, z, segments]
   // open structure (measured at 0.5 s): thin rings that are deep tubes, so close up they read as wide bands
   // [inner, outer, z, segments, depth]
-  const SEGS = L.rings.length > 3 ? [12, 16, 18, 1] : [12, 16, 1];
-  const Z = L.rings.length > 3 ? [10, 20, 30, 40] : [20, 50, 30];
-  const DEEP = L.rings.length > 3 ? [60, 70, 70, 90] : [120, 170, 100];
+  const nR = L.rings.length;
+  const SEGS = nR > 4 ? L.rings.map((_, k) => (k === nR - 1 ? 1 : 10 + k * 2)) : nR > 3 ? [12, 16, 18, 1] : [12, 16, 1];
+  const Z = nR > 4 ? L.rings.map((_, k) => 6 + k * 6) : nR > 3 ? [10, 20, 30, 40] : [20, 50, 30];
+  const DEEP = nR > 4 ? L.rings.map((_, k) => (k === nR - 1 ? 90 : 50 + k * 6)) : nR > 3 ? [60, 70, 70, 90] : [120, 170, 100];
   // a wide band is a stack of thin rings (about 12 m each with 10 m gaps), as in the reference
   const BANDS = [];
   L.rings.forEach((rc, k) => {
@@ -623,10 +637,10 @@ function shipB() {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.2, 8, 24), dark);
       ring.position.set(sx * 3.9, sy * 2.6, 6.02);
       g.add(ring);
-      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.92, 24), new THREE.MeshBasicMaterial({color: 0x70ddd2, toneMapped: false}));
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24), new THREE.MeshBasicMaterial({color: 0x70ddd2, toneMapped: false}));
       glow.position.set(sx * 3.9, sy * 2.6, 6.04);
       g.add(glow);
-      const sp = glowSprite('rgba(60,230,220,0.9)', 2.1);
+      const sp = glowSprite('rgba(60,230,220,0.9)', 1.6);
       sp.position.set(sx * 3.9, sy * 2.6, 6.4);
       g.add(sp);
       // wingtip barrel with a heat-sink block
