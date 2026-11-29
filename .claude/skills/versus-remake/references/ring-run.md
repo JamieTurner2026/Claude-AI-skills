@@ -41,6 +41,7 @@ Full videos, all frames:
 | v3 (fitted colour grade on panel A, exposure 1.3 on panel B, dimmer engine glows) | 0.837 | 0.806 | 0.695 |
 | v4 (sky-and-planet reflections, film-look pass, open station B, shuttle solved from the camera, B camera refit) | 0.839 | 0.817 | 0.700 |
 | v5 (darker ship B, wide warm sky and fine clouds on panel B) | 0.842 | 0.817 | 0.703 |
+| v6 (station B layout fitted with `fit.mjs model`, B camera refit) | 0.843 | 0.817 | 0.708 |
 
 Per second (v2), whole frame: 0.842 0.831 0.830 0.818 0.804 0.836 0.840 0.850 0.863 0.866. Panel A: 0.811 0.792 0.792 0.765 0.768 0.794 0.808 0.822 0.829 0.858. Panel B: 0.707 0.700 0.695 0.674 0.635 0.686 0.690 0.707 0.753 0.756. The weakest seconds (3–4) are the close approach, where the reference's fine station detail fills the frame.
 
@@ -53,6 +54,8 @@ Per second (v2), whole frame: 0.842 0.831 0.830 0.818 0.804 0.836 0.840 0.850 0.
 - A rounded fuselage and panel-line wings on ship A: −0.002 each. Kept the box fuselage.
 - Two extra rings on station B (5 instead of 3): −0.004 on B. An even, single-tone core disc on station A: −0.007 on A.
 - Refitting panel A's grade after the film-look pass: no change. Refitting panel A's camera with the distance fixed: −0.007 (panel A keeps its free-distance fit; panel B is better fixed).
+- Thin stacked sub-rings in station B's wide bands: closest to the eye, but −0.017 on B even after a camera refit (kept behind `SUBRINGS`, off).
+- An unconstrained layout fit: it grew the core to 395 m and one band to 474 m wide, a dark disc that lowers the pixel error and looks nothing like rings. `fit.mjs model` now clamps the layout.
 - A free distance in the camera fit: on panel B it pulled the camera 120–240 m back to hide the station mismatch, and the hole never opened. Fix the distance to the readout (`--keys az,el,yaw,pitch,roll`).
 
 ## What still differs
