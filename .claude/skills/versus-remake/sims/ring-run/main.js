@@ -1,7 +1,7 @@
 // Split-screen "two builds of the same game" film, 1876x1030 at 24 fps.
 // window.SIM.render(t) draws one frame (pure in t); window.FILM exposes the parts for the camera fitter.
 import * as THREE from 'three';
-import {createPanel, drawPanel, rebuildStationB, STATION_B} from './world.js';
+import {createPanel, drawPanel, rebuildStationA, rebuildStationB, STATION_A, STATION_B} from './world.js';
 import {createHud} from './hud.js';
 import {counterText, DURATION, FPS} from './data.js';
 import {camAt, fittedCam} from './camera.js';
@@ -55,7 +55,8 @@ function render(t) {
   }
 }
 
-window.FILM = {panels, camAt, fittedCam, draw3d, PANEL, STATION_B, rebuild: (L) => rebuildStationB(panels.B, L)};
+window.FILM = {panels, camAt, fittedCam, draw3d, PANEL, STATION: {A: STATION_A, B: STATION_B},
+  rebuild: (side, L) => (side === 'A' ? rebuildStationA(panels.A, L) : rebuildStationB(panels.B, L))};
 window.SIM = {ready: false, duration: DURATION, fps: FPS, render};
 document.fonts.ready.then(() => {
   render(0);

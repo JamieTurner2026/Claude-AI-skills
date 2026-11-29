@@ -103,7 +103,9 @@ function buildBackdrop(S) {
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness: 0.75, metalness: 0.15, ...o});
 
 // ---------- station A: blocky voxel ring ----------
-function stationA() {
+// fit.mjs model A suggested {outer: 599, middle: 423, discIn: 46}: -0.003 on A, so the measured layout stays
+export const STATION_A = {outer: 550, middle: 405, discIn: 52, discStep: 29};
+function stationA(L = STATION_A) {
   const g = new THREE.Group();
   const r = rand(7);
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -114,7 +116,7 @@ function stationA() {
   const N = 120;
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2;
-    const R = 550 + (r() - 0.5) * 12;
+    const R = L.outer + (r() - 0.5) * 12;
     add(Math.cos(a) * R, Math.sin(a) * R, 30 + (r() - 0.5) * 14, 66 + r() * 12, 34 + r() * 8, 80 + r() * 20, a, (i % 3));
     if (r() < 0.6) add(Math.cos(a) * (R + 36), Math.sin(a) * (R + 36), (r() - 0.5) * 24, 22, 16 + r() * 12, 24 + r() * 16, a, 2);
   }
@@ -122,16 +124,16 @@ function stationA() {
   for (let i = 0; i < 96; i++) {
     const a = (i / 96) * Math.PI * 2;
     if ((i % 24) > 18) continue;
-    add(Math.cos(a) * 405, Math.sin(a) * 405, 0, 28, 14, 34, a, 1);
+    add(Math.cos(a) * L.middle, Math.sin(a) * L.middle, 0, 28, 14, 34, a, 1);
   }
   // spokes
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-    for (let s = 215; s < 545; s += 26) add(Math.cos(a) * s, Math.sin(a) * s, 0, 24, 6, 6, a, 2);
+    for (let s = L.discIn + L.discStep * 5 + 10; s < L.outer - 5; s += 26) add(Math.cos(a) * s, Math.sin(a) * s, 0, 24, 6, 6, a, 2);
   }
   // inner disc: concentric rings of panels with a hole
   for (let ring = 0; ring < 6; ring++) {
-    const R = 52 + ring * 29;
+    const R = L.discIn + ring * L.discStep;
     const n = Math.round((2 * Math.PI * R) / 21);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -142,12 +144,12 @@ function stationA() {
   for (let zz = 0; zz < 1; zz++)
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
-      add(Math.cos(a) * 41, Math.sin(a) * 41, -10 - zz * 22, 6, 11.5, 21, a, zz % 2);
+      add(Math.cos(a) * (L.discIn - 11), Math.sin(a) * (L.discIn - 11), -10 - zz * 22, 6, 11.5, 21, a, zz % 2);
     }
   // debris
   for (let i = 0; i < 60; i++) {
     const a = r() * Math.PI * 2;
-    const R = 300 + r() * 330;
+    const R = L.middle - 100 + r() * (L.outer - L.middle + 180);
     const s = 6 + r() * 16;
     add(Math.cos(a) * R, Math.sin(a) * R, (r() - 0.5) * 140 + 30, s, s * (0.5 + r()), s, r() * 3, i % 3);
   }
@@ -623,6 +625,13 @@ export function drawPanel(P, t, c, shade = 1) {
 }
 
 // Swap panel B's station for one with another layout (used by fit.mjs model); keeps the cargo motion working.
+export function rebuildStationA(P, L) {
+  P.scene.remove(P.station.group);
+  P.station.group.traverse((o) => o.geometry?.dispose());
+  P.station = stationA(L);
+  P.scene.add(P.station.group);
+  if (P.scene.environment) P.station.group.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = P.S.envI; });
+}
 export function rebuildStationB(P, L) {
   P.scene.remove(P.station.group);
   P.station.group.traverse((o) => o.geometry?.dispose());

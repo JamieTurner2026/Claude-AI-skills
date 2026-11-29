@@ -63,6 +63,17 @@ node scripts/fit.mjs camera SIM_DIR REF.mp4 A --times $(python3 -c "print(','.jo
 - When the game shows a distance readout, trust it and fit only the angles: `--keys az,el,yaw,pitch,roll`. A free distance hides model mismatch by sliding the camera back (120–240 m on ring-run's panel B, so the core hole never opened).
 - Results go into `cam_fix.json` and are interpolated into the scripted camera. Refit a panel after changing its model; keep the old table so you can revert.
 
+## Fit the layout, not only the pose
+
+`node scripts/fit.mjs model SIM_DIR REF.mp4 B --times 1,2,3,4,5,6,7` fits a station's layout: ring radii, core size and band widths (`STATION_A`/`STATION_B` in `world.js`), over several frames at once. Then refit that panel's camera. On ring-run it took station B from hand-measured radii to a fitted layout (+0.005 on panel B). The fit is clamped to a plausible layout: unclamped, it grew one dark disc over the whole view, which lowers the pixel error and looks nothing like rings.
+
+## The look layer
+
+- **Reflections:** use the sky and planet backdrop as a PMREM environment map (`envI` per style), so metal picks up the planet.
+- **Film look:** a post pass adds softness, vignette and grain (`look` per style). It gave +0.017 on ring-run's panel A, the biggest single gain after the camera fit.
+- **Colour grade:** `scripts/fit_grade.py` fits a per-channel tone curve and a smooth brightness map to the reference. Keep it only on panels where it scores (ring-run: panel A only).
+- **Tone match by darkening or exposure, not by curves:** darker hull materials on ship B and exposure 1.3 on panel B both scored better than grading that panel.
+
 ## Keep only what scores
 
 Test every model change against the stills and revert it if the panel's score drops, even when it looks closer. On ring-run these all looked plausible and scored lower: a larger ship, a funnel-shaped station and wings reaching the panel edges (`references/ring-run.md`). Change one thing per pass so each result is attributable. When three or four model changes in a row fail to help, render the full video, report and stop.
