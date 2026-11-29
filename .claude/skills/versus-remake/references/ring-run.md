@@ -42,6 +42,7 @@ Full videos, all frames:
 | v4 (sky-and-planet reflections, film-look pass, open station B, shuttle solved from the camera, B camera refit) | 0.839 | 0.817 | 0.700 |
 | v5 (darker ship B, wide warm sky and fine clouds on panel B) | 0.842 | 0.817 | 0.703 |
 | v6 (station B layout fitted with `fit.mjs model`, B camera refit) | 0.843 | 0.817 | 0.708 |
+| v7 (hand-built models: detailed ship A, station A ring wall and cargo on a solved path, station B measured four-ring layout, original detailed ship B) | 0.847 | 0.818 | 0.707 |
 
 Per second (v2), whole frame: 0.842 0.831 0.830 0.818 0.804 0.836 0.840 0.850 0.863 0.866. Panel A: 0.811 0.792 0.792 0.765 0.768 0.794 0.808 0.822 0.829 0.858. Panel B: 0.707 0.700 0.695 0.674 0.635 0.686 0.690 0.707 0.753 0.756. The weakest seconds (3–4) are the close approach, where the reference's fine station detail fills the frame.
 
@@ -57,6 +58,15 @@ Per second (v2), whole frame: 0.842 0.831 0.830 0.818 0.804 0.836 0.840 0.850 0.
 - Thin stacked sub-rings in station B's wide bands: closest to the eye, but −0.017 on B even after a camera refit (kept behind `SUBRINGS`, off).
 - An unconstrained layout fit: it grew the core to 395 m and one band to 474 m wide, a dark disc that lowers the pixel error and looks nothing like rings. `fit.mjs model` now clamps the layout.
 - A free distance in the camera fit: on panel B it pulled the camera 120–240 m back to hide the station mismatch, and the hole never opened. Fix the distance to the readout (`--keys az,el,yaw,pitch,roll`).
+
+## Hand-built models (v7)
+
+Each model was built from 1.5x crops of the reference, then its pose or layout refitted and kept only if the panel held its score (or lost at most 0.005 and was clearly closer by eye).
+
+- **Ship A:** rounded fuselage with stepped spine, rear recess with two ports and a lamp, two-tone nacelles, wide wings with a panel grid and blue-grey tips, wingtip cannons with navigation lights. Score level (0.7178).
+- **Station A:** continuous ring wall with greebles, block core, cargo hauler placed by casting rays through the fitted camera. 0.7188. A flat textured core (-0.04 before tuning), block teeth round the core (-0.009), a core 100 m forward of the ring and brighter materials (-0.025) were all reverted.
+- **Station B:** layout measured at 1 s and 6 s (166 m core, 46 m hole, bands at 233/316/436 m, heavy lit ring at 572 m). -0.006, kept because it is clearly closer by eye than the fitted layout's chunky blocks.
+- **Ship B:** an original twin-deck interceptor (panelled hull, parallel swept wings, banded pods, wingtip barrels). Level once darkened.
 
 ## What still differs
 
