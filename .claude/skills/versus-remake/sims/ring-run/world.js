@@ -269,7 +269,9 @@ const FUNNEL = 0;
 // Station B's layout, fitted to the reference with `fit.mjs model` (core radius, ring centre radii and widths).
 // SUBRINGS splits wide bands into thin rings: closer to the eye but scored −0.017 on ring-run, so off
 const SUBRINGS = false;
-export const STATION_B = {core: 176, rings: [233, 419, 708], widths: [74, 80, 10]};
+// measured at 1 s and 6 s: a 166 m dark core (46 m hole), three bands and a heavy lit outer ring at 572 m
+// (an earlier fitted layout, {core: 176, rings: [233, 419, 708], widths: [74, 80, 10]}, put a thin ring far out instead)
+export const STATION_B = {core: 166, hole: 46, rings: [233, 316, 436, 572], widths: [53, 52, 82, 56]};
 function stationB(L = STATION_B) {
   const g = new THREE.Group();
   const r = rand(11);
@@ -282,19 +284,21 @@ function stationB(L = STATION_B) {
   const parts = [];
   const add = (x, y, z, sx, sy, sz, rz, m) => parts.push({x, y, z, sx, sy, sz, rz, m});
   // core disc with the hole
-  const core = new THREE.Mesh(new THREE.RingGeometry(40, L.core, 96, 2), new THREE.MeshStandardMaterial({color: 0x0f1317, roughness: 0.9, side: THREE.DoubleSide}));
+  const core = new THREE.Mesh(new THREE.RingGeometry(L.hole ?? 40, L.core, 96, 2), new THREE.MeshStandardMaterial({color: 0x0f1317, roughness: 0.9, side: THREE.DoubleSide}));
   g.add(core);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(41, 2.5, 8, 64), edge);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry((L.hole ?? 40) + 1, 2.5, 8, 64), edge);
   g.add(lip);
   for (let i = 0; i < 90; i++) {
     const a = r() * Math.PI * 2;
-    const R = 50 + r() * (L.core - 55);
+    const R = (L.hole ?? 40) + 10 + r() * (L.core - (L.hole ?? 40) - 15);
     add(Math.cos(a) * R, Math.sin(a) * R, 3, 5 + r() * 14, 3 + r() * 6, 3, a, 1);
   }
   // segmented bands [inner, outer, z, segments]
   // open structure (measured at 0.5 s): thin rings that are deep tubes, so close up they read as wide bands
   // [inner, outer, z, segments, depth]
-  const SEGS = [12, 16, 1], Z = [20, 50, 30], DEEP = [120, 170, 100];
+  const SEGS = L.rings.length > 3 ? [12, 16, 18, 1] : [12, 16, 1];
+  const Z = L.rings.length > 3 ? [10, 20, 30, 40] : [20, 50, 30];
+  const DEEP = L.rings.length > 3 ? [60, 70, 70, 90] : [120, 170, 100];
   // a wide band is a stack of thin rings (about 12 m each with 10 m gaps), as in the reference
   const BANDS = [];
   L.rings.forEach((rc, k) => {
@@ -307,7 +311,7 @@ function stationB(L = STATION_B) {
     }
   });
   BANDS.forEach(([ri, ro, z, n, deep], k) => {
-    const gap = n > 1 ? (SUBRINGS ? 0.025 : 0.06) : 0;
+    const gap = n > 1 ? (SUBRINGS ? 0.025 : 0.035) : 0;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2 + gap + r() * 0.2;
       const len = (Math.PI * 2) / n - gap * 2;
