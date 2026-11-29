@@ -38,7 +38,9 @@ Full videos, all frames:
 |---|---|---|---|
 | v1 (pass 13) | 0.835 | 0.801 | 0.695 |
 | v2 (thicker ring A; funnel, wider wings and larger ship A tried and reverted) | 0.835 | 0.801 | 0.695 |
-| v3 (final: fitted colour grade on panel A, exposure 1.3 on panel B, dimmer engine glows) | 0.837 | 0.806 | 0.695 |
+| v3 (fitted colour grade on panel A, exposure 1.3 on panel B, dimmer engine glows) | 0.837 | 0.806 | 0.695 |
+| v4 (sky-and-planet reflections, film-look pass, open station B, shuttle solved from the camera, B camera refit) | 0.839 | 0.817 | 0.700 |
+| v5 (darker ship B, wide warm sky and fine clouds on panel B) | 0.842 | 0.817 | 0.703 |
 
 Per second (v2), whole frame: 0.842 0.831 0.830 0.818 0.804 0.836 0.840 0.850 0.863 0.866. Panel A: 0.811 0.792 0.792 0.765 0.768 0.794 0.808 0.822 0.829 0.858. Panel B: 0.707 0.700 0.695 0.674 0.635 0.686 0.690 0.707 0.753 0.756. The weakest seconds (3–4) are the close approach, where the reference's fine station detail fills the frame.
 
@@ -49,6 +51,8 @@ Per second (v2), whole frame: 0.842 0.831 0.830 0.818 0.804 0.836 0.840 0.850 0.
 - Ship B with wings spanning the full panel width: −0.01 everywhere. Straight bars do not line up with diagonal wings.
 - The colour grade on panel B, with or without its brightness map: −0.01 to −0.03 from 0.5 to 7 s (brightening a dark station loses contrast). Exposure 1.3 at render time helped a little instead; 1.6 did not.
 - A rounded fuselage and panel-line wings on ship A: −0.002 each. Kept the box fuselage.
+- Two extra rings on station B (5 instead of 3): −0.004 on B. An even, single-tone core disc on station A: −0.007 on A.
+- Refitting panel A's grade after the film-look pass: no change. Refitting panel A's camera with the distance fixed: −0.007 (panel A keeps its free-distance fit; panel B is better fixed).
 - A free distance in the camera fit: on panel B it pulled the camera 120–240 m back to hide the station mismatch, and the hole never opened. Fix the distance to the readout (`--keys az,el,yaw,pitch,roll`).
 
 ## What still differs
