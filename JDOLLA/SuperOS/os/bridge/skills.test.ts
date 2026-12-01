@@ -108,8 +108,8 @@ test("the real skills in this vault: the seven department agents and the earlier
   assert.deepEqual([by["industrial-training-sim"]?.tier, by["industrial-training-sim"]?.budgetUsd], ["T3", 1]);
   assert.deepEqual([by["content-cascade"]?.tier, by["content-cascade"]?.budgetUsd], ["T3", 1]);
   assert.deepEqual([by["plan-today"]?.tier, by["plan-today"]?.budgetUsd], ["T2", 0.25]);
-  // The oldest draft has no tier or budget line: unknown, defaults, still listed
-  assert.deepEqual([by["weekly-review"]?.tierKnown, by["weekly-review"]?.budgetKnown, by["weekly-review"]?.tier, by["weekly-review"]?.budgetUsd], [false, false, "T2", 0.05]);
+  // weekly-review gained its tier and budget line (2026-12-01); the defaults for a draft without them are covered by the fixture tests
+  assert.deepEqual([by["weekly-review"]?.tierKnown, by["weekly-review"]?.budgetKnown, by["weekly-review"]?.tier, by["weekly-review"]?.budgetUsd], [true, true, "T2", 0.25]);
 });
 
 test("policy: each department agent has its own entry, default tools only, no Bash, default script tools", () => {
