@@ -43,6 +43,7 @@ Full videos, all frames:
 | v5 (darker ship B, wide warm sky and fine clouds on panel B) | 0.842 | 0.817 | 0.703 |
 | v6 (station B layout fitted with `fit.mjs model`, B camera refit) | 0.843 | 0.817 | 0.708 |
 | v7 (hand-built models: detailed ship A, station A ring wall and cargo on a solved path, station B measured four-ring layout, original detailed ship B) | 0.847 | 0.818 | 0.707 |
+| v8 (dark hole lip on station B, then `autoloop.sh`: 2 rounds, converged, kept one station B layout refit) | 0.850 | 0.818 | 0.714 |
 
 Per second (v2), whole frame: 0.842 0.831 0.830 0.818 0.804 0.836 0.840 0.850 0.863 0.866. Panel A: 0.811 0.792 0.792 0.765 0.768 0.794 0.808 0.822 0.829 0.858. Panel B: 0.707 0.700 0.695 0.674 0.635 0.686 0.690 0.707 0.753 0.756. The weakest seconds (3–4) are the close approach, where the reference's fine station detail fills the frame.
 
