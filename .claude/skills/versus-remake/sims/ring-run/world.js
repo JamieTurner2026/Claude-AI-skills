@@ -3,6 +3,8 @@
 // and style 'B' (detailed station, grey four-engine box-wing fighter). All models are procedural and original.
 import * as THREE from 'three';
 import GRADE from './grade.json';
+// fitted values (station layouts, ship poses): written by `fit.mjs model|ship --write` and by scripts/autoloop.sh
+import PARAMS from './params.json';
 
 const rand = (seed) => () => {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -106,7 +108,7 @@ const std = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness:
 // fit.mjs model A suggested {outer: 599, middle: 423, discIn: 46}: -0.003 on A, so the measured layout stays
 // discZ moves the core toward the camera. 100 m (from the disc growth between 5 s and 7 s) scored lower, so 0.
 // (190 px -> 410 px while the readout goes 934 -> 474 m) it is about 100 m nearer the camera, radius about 209 m.
-export const STATION_A = {outer: 550, middle: 405, discIn: 52, discStep: 29, discZ: 0, blockDisc: true, teeth: 0};
+export const STATION_A = PARAMS.STATION_A;
 function stationA(L = STATION_A) {
   const g = new THREE.Group();
   const r = rand(7);
@@ -273,7 +275,7 @@ const SUBRINGS = false;
 // (an earlier fitted layout, {core: 176, rings: [233, 419, 708], widths: [74, 80, 10]}, put a thin ring far out instead)
 // a 4 s remeasure as six thin rings round a 100 m core ({core: 100, hole: 45, rings: [130, 172, 215, 262, 350, 425, 572],
 // widths: [22, 22, 22, 22, 26, 26, 56]}) looked closest but scored -0.021 even after a camera refit, so the 1 s / 6 s layout stays
-export const STATION_B = {core: 166, hole: 46, rings: [233, 316, 436, 572], widths: [53, 52, 82, 56]};
+export const STATION_B = PARAMS.STATION_B;
 function stationB(L = STATION_B) {
   const g = new THREE.Group();
   const r = rand(11);
@@ -288,7 +290,7 @@ function stationB(L = STATION_B) {
   // core disc with the hole
   const core = new THREE.Mesh(new THREE.RingGeometry(L.hole ?? 40, L.core, 96, 2), new THREE.MeshStandardMaterial({color: 0x0f1317, roughness: 0.9, side: THREE.DoubleSide}));
   g.add(core);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry((L.hole ?? 40) + 1, 2.5, 8, 64), edge);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry((L.hole ?? 40) + 1, 2.5, 8, 64), dark); // a lit lip read as a bright white ring at 8.5 s
   g.add(lip);
   // dark structure behind the rings: in the reference the gaps between rings read dark, not as planet
   if (L.rings.length > 4) {
@@ -669,7 +671,7 @@ export const STYLES = {
     sky: {glowDir: [-0.75, 0.45, -0.5], glow: [0.22, 0.16, 0.11], skyBase: [0.085, 0.078, 0.07], stars: 0.002},
     planet: {planetDir: [-0.141, -0.530, -0.836], planetAng: 54.1, sun: [-0.6, 0.6, 0.5], deep: [0.035, 0.14, 0.19], shallow: [0.4, 0.6, 0.72], hazePow: 2.2, cloud: [0.82, 0.86, 0.9], rim: [0.5, 0.7, 0.85], cloudBlock: 90, cloudAmt: 0.02, cloudScale: 34, planetSpin: [0.3, 0.2, 0], land: [0.2, 0.3, 0.3], landAmt: 0},
     light: {sun: [-0.5, 0.8, 0.6], sunI: 2.6, amb: 0.55, hemiSky: 0x9ec6de, hemiGround: 0x1a2a38},
-    ship: {pos: [-0.14, -8.36, -35.8], rot: [deg(6.21), 0, 0], scale: 1},
+    ship: {pos: PARAMS.ship.A.pos, rot: PARAMS.ship.A.rotDeg.map(deg), scale: 1},
     envI: 0.6,
     look: {soft: 0.9, vig: 0.35, grain: 0.02},
     fov: 60,
@@ -678,7 +680,7 @@ export const STYLES = {
     sky: {glowDir: [0.8, 0.45, -0.4], glow: [0.95, 0.72, 0.58], skyBase: [0.07, 0.065, 0.06], stars: 0.002, spread: 1.6},
     planet: {planetDir: [-0.156, -0.545, -0.824], planetAng: 54.55, sun: [0.6, 0.6, 0.5], deep: [0.03, 0.1, 0.14], shallow: [0.42, 0.58, 0.64], hazePow: 2.2, cloud: [0.8, 0.84, 0.86], rim: [0.5, 0.68, 0.8], cloudBlock: 0, cloudAmt: 0.0, cloudScale: 75, planetSpin: [0.1, 0.4, 0], land: [0.25, 0.32, 0.3], landAmt: 0.25},
     light: {sun: [0.6, 0.7, 0.5], sunI: 3.0, amb: 0.35, hemiSky: 0xb0c8d8, hemiGround: 0x20262e},
-    ship: {pos: [0, -5.19, -34.34], rot: [deg(16.62), 0, 0], glow: 3.2},
+    ship: {pos: PARAMS.ship.B.pos, rot: PARAMS.ship.B.rotDeg.map(deg), glow: 3.2},
     exposure: 1.3,
     envI: 0.6,
     look: {soft: 0.9, vig: 0.35, grain: 0.02},

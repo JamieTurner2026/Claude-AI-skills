@@ -5,6 +5,7 @@
 //           per sample time, Nelder-Mead over the camera deltas (d az el yaw pitch roll ox oy) that minimise the
 //           difference between the panel's 3D render and the reference panel (grey, blurred, HUD boxes masked).
 //           Rows go into cam_fix.json under SIDE; rows outside the fitted range are kept.
+//   (ship and model take --write: the result goes into SIM_DIR/params.json when it lowers the error)
 //   model:  node scripts/fit.mjs model SIM_DIR REF.mp4 A|B --times 1,3,5,7
 //           station layout (window.FILM.STATION[SIDE]: ring radii, core and band sizes) fitted over all the given
 //           times at once, camera fixed; prints the layout to paste into STATION_B. Refit the camera afterwards.
@@ -39,6 +40,16 @@ const PANEL_XY = {A: [30, 100], B: [946, 100]};
 const PN = 900;
 const times = opt('times', '0').split(',').map(Number);
 const OUTF = opt('out', path.join(SIMDIR, 'cam_fix.json'));
+// --write: save ship poses and station layouts into SIM_DIR/params.json (the sim imports it)
+const PARAMS_F = path.join(SIMDIR, 'params.json');
+const WRITE = args.includes('--write');
+const saveParams = (fn) => {
+  if (!WRITE) return;
+  const P = JSON.parse(fs.readFileSync(PARAMS_F, 'utf8'));
+  fn(P);
+  fs.writeFileSync(PARAMS_F, JSON.stringify(P, null, 2) + '\n');
+  console.log(`  → ${PARAMS_F}`);
+};
 
 execFileSync('node', [path.join(TEARDOWN, 'sims/build.mjs'), path.resolve(SIMDIR)], {stdio: 'ignore'});
 const html = path.join(DIST, `${SIM}.html`);
@@ -180,9 +191,10 @@ if (MODE === 'ship') {
     const p = F.P.ship.position;
     const q = F.P.ship.rotation;
     const d = (v) => Math.round((v * 180) / Math.PI * 100) / 100;
-    return `pos: [${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)}], rot: [deg(${d(q.x)}), deg(${d(q.y)}), deg(${d(q.z)})]`;
+    return {pos: [p.x, p.y, p.z].map((v) => Math.round(v * 100) / 100), rotDeg: [d(q.x), d(q.y), d(q.z)]};
   }, r.x);
-  console.log(`ship ${SIDE}: mse ${before.toFixed(1)} → ${r.v.toFixed(1)} (${r.evals} evals)\n  ${pose}`);
+  console.log(`ship ${SIDE}: mse ${before.toFixed(1)} → ${r.v.toFixed(1)} (${r.evals} evals)\n  ${JSON.stringify(pose)}`);
+  if (r.v < before) saveParams((P) => { P.ship[SIDE] = pose; });
 } else if (MODE === 'model') {
   // station layout over all the given times at once, constrained to a plausible layout: an unconstrained fit fills
   // the view with one dark disc, which lowers the pixel error but looks nothing like rings
@@ -190,20 +202,20 @@ if (MODE === 'ship') {
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   let toL, nParams;
   if (SIDE === 'B') {
+    const n = base.rings.length;
     const flat = [base.core, ...base.rings, ...base.widths];
-    const scale = [12, 15, 20, 30, 4, 5, 6];
-    nParams = 7;
+    nParams = 1 + 2 * n;
     toL = (x) => {
-      const widths = [4, 5, 6].map((i) => clamp(flat[i] + x[i] * scale[i], 10, 80));
-      const core = clamp(flat[0] + x[0] * scale[0], 100, 220);
+      const widths = base.widths.map((w, k) => clamp(w + x[1 + n + k] * 5, 10, 90));
+      const core = clamp(flat[0] + x[0] * 12, 80, 240);
       const rings = [];
-      let lo = core + 20;
-      [1, 2, 3].forEach((i, k) => {
-        const rc = Math.max(lo + widths[k] / 2, flat[i] + x[i] * scale[i]);
+      let lo = core + 15;
+      base.rings.forEach((rc0, k) => {
+        const rc = Math.max(lo + widths[k] / 2, rc0 + x[1 + k] * 20);
         rings.push(rc);
-        lo = rc + widths[k] / 2 + 20;
+        lo = rc + widths[k] / 2 + 15;
       });
-      return {core, rings, widths};
+      return {...base, core, rings, widths};
     };
   } else {
     nParams = 4;
@@ -212,7 +224,7 @@ if (MODE === 'ship') {
       const discStep = clamp(base.discStep + x[3] * 3, 22, 40);
       const middle = clamp(base.middle + x[1] * 20, discIn + discStep * 5 + 40, 560);
       const outer = clamp(base.outer + x[0] * 20, middle + 60, 720);
-      return {outer, middle, discIn, discStep};
+      return {...base, outer, middle, discIn, discStep};
     };
   }
   const f = (x) => page.evaluate(([L, times, SIDE]) => {
@@ -228,7 +240,9 @@ if (MODE === 'ship') {
   const L = toL(r.x);
   const round = (v) => Math.round(v);
   console.log(`model ${SIDE}: mse ${before.toFixed(1)} → ${r.v.toFixed(1)} (${r.evals} evals)`);
-  console.log(`  STATION_${SIDE} = ${JSON.stringify(L, (k, v) => (typeof v === 'number' ? Math.round(v) : v))}`);
+  const Lr = JSON.parse(JSON.stringify(L, (k, v) => (typeof v === 'number' ? Math.round(v) : v)));
+  console.log(`  STATION_${SIDE} = ${JSON.stringify(Lr)}`);
+  if (r.v < before) saveParams((P) => { P[`STATION_${SIDE}`] = Lr; });
 } else {
   const KEYS = (opt('keys', 'd,az,el,yaw,pitch,roll')).split(',');
   const SCALE = {d: 30, az: 1.5, el: 1.5, yaw: 0.6, pitch: 0.6, roll: 1.5, ox: 15, oy: 15};
