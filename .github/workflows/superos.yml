@@ -7,12 +7,14 @@ on:
     paths:
       - "JDOLLA/SuperOS/**"
       - ".claude/skills/blender-visuals/SKILL.md" # bridge/blender-check.test.ts pins its Verify first step
+      - ".claude/skills/video-knowledge/SKILL.md" # bridge/ffmpeg-check.test.ts pins its Verify first line
       - ".github/workflows/superos.yml"
   push:
     branches: [main]
     paths:
       - "JDOLLA/SuperOS/**"
       - ".claude/skills/blender-visuals/SKILL.md" # bridge/blender-check.test.ts pins its Verify first step
+      - ".claude/skills/video-knowledge/SKILL.md" # bridge/ffmpeg-check.test.ts pins its Verify first line
       - ".github/workflows/superos.yml"
 
 permissions:

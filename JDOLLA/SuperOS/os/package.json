@@ -25,7 +25,8 @@
     "update": "node bridge/update-cli.ts",
     "redteam:ui": "node bridge/redteam-ui.ts",
     "a11y": "node bridge/a11y.ts",
-    "blender:check": "node bridge/blender-check.ts"
+    "blender:check": "node bridge/blender-check.ts",
+    "ffmpeg:check": "node bridge/ffmpeg-check.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

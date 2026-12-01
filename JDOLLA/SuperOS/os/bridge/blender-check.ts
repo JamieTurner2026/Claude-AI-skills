@@ -148,10 +148,10 @@ print("BLENDERCHECK:" + json.dumps(res))
 // ---------- running it ----------
 
 export type Spawn = typeof nodeSpawn;
-type RunResult = { code: number | null; signal?: string | null; out: string; timedOut: boolean; error?: string };
+export type RunResult = { code: number | null; signal?: string | null; out: string; timedOut: boolean; error?: string };
 
-/** One Blender start, by argv with shell: false, killed when the time left runs out. */
-function runOnce(spawn: Spawn, bin: BlenderBin, args: string[], timeoutMs: number): Promise<RunResult> {
+/** One start of a tool (Blender here, FFmpeg in ffmpeg-check.ts), by argv with shell: false, killed when the time left runs out. */
+export function runOnce(spawn: Spawn, bin: BlenderBin, args: string[], timeoutMs: number): Promise<RunResult> {
   return new Promise((resolve) => {
     let out = "", timedOut = false, done = false;
     const finish = (r: RunResult) => { if (!done) { done = true; clearTimeout(t); resolve(r); } };

@@ -56,10 +56,18 @@ const win = process.platform === "win32";
 
 type Ctx = { clone: string; osDir: string; out: string; env: NodeJS.ProcessEnv; secrets: Array<[string, string]>; steps: Step[] };
 
+/**
+ * PowerShell's own exit code for `-Command` is only 0 or 1 (did the last command succeed), never the program's code, so
+ * `npm run ffmpeg:check` exiting 2 ("not found") looked like 1. Ending with `exit $LASTEXITCODE` passes the real code on.
+ */
+export function powershellArgs(cmd: string): string[] {
+  return ["-NoProfile", "-NonInteractive", "-Command", `${cmd}; exit $LASTEXITCODE`];
+}
+
 /** One command the way Jay types it: in PowerShell on Windows (bash elsewhere), in os/. */
 function sh(ctx: Ctx, cmd: string, cwd = ctx.osDir, timeoutMs = 20 * 60_000): SpawnSyncReturns<string> {
   return win
-    ? spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", cmd], { cwd, env: ctx.env, encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 })
+    ? spawnSync("powershell.exe", powershellArgs(cmd), { cwd, env: ctx.env, encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 })
     : spawnSync("bash", ["-c", cmd], { cwd, env: ctx.env, encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
 }
 const git = (args: string[], cwd: string, env: NodeJS.ProcessEnv) => spawnSync("git", args, { cwd, env, encoding: "utf8" });
@@ -69,9 +77,12 @@ function record(ctx: Ctx, n: string, name: string, doc: string, log: string, exi
   const passed = checks.filter(([ok]) => ok).map(([, why]) => `ok: ${why}`);
   const step: Step = { n, name, doc, result: failed.length ? "FAIL" : "PASS", exit, seconds: Math.round((Date.now() - t0) / 100) / 10, notes: [...failed, ...extraNotes, ...passed] };
   const file = path.join(ctx.out, `${n.padStart(2, "0").replace(/\W/g, "-")}-${name.replace(/[^a-z0-9]+/gi, "-").toLowerCase().replace(/^-|-$/g, "")}.log`);
-  writeFileSync(file, scrub(`$ ${name}\n(exit ${exit})\n\n${log}\n\n${step.notes.join("\n")}\n`, ctx.secrets));
+  const saved = scrub(`$ ${name}\n(exit ${exit})\n\n${log}\n\n${step.notes.join("\n")}\n`, ctx.secrets);
+  writeFileSync(file, saved);
   ctx.steps.push(step);
   console.log(`${step.result}  ${n}. ${name}${failed.length ? `\n      ${failed.join("\n      ")}` : ""}`);
+  // A failed step's own output, scrubbed like the saved log, so the CI log shows why without the artifact.
+  if (failed.length) console.log(saved.split(/\r?\n/).filter((l) => l.trim()).slice(-40).map((l) => `      | ${l.slice(0, 300)}`).join("\n"));
   return step;
 }
 
@@ -283,6 +294,19 @@ export async function rehearse(source: string, work: string, out: string): Promi
 
   // START-HERE 3b: Blender, skipped: the runner has none.
   skip(ctx, "3c", "npm run blender:check", "START-HERE 3b, PC-SETUP §3.4", "STUB: skipped on purpose, the runner has no Blender. Covered by bridge/blender-check.test.ts with a fake Blender; the check's Python was run on bpy 4.2 and 5.0 when it was written.");
+
+  // START-HERE 3c: FFmpeg. The real check when the runner has FFmpeg (exit 2 means it has none: skipped, with a note).
+  {
+    const t0 = Date.now();
+    const r = sh(ctx, "npm run ffmpeg:check");
+    const out = `${r.stdout ?? ""}${r.stderr ? `\n--- stderr ---\n${r.stderr}` : ""}`;
+    if (r.status === 2) skip(ctx, "3d", "npm run ffmpeg:check", "START-HERE 3c, PC-SETUP §3.5", "the runner has no FFmpeg (exit 2, 'FFmpeg not found'), so the real check could not run; covered by bridge/ffmpeg-check.test.ts with a fake FFmpeg.");
+    else record(ctx, "3d", "npm run ffmpeg:check", "START-HERE 3c, PC-SETUP §3.5", out, r.status, t0, [
+      [r.status === 0, `every row passes, exit 0 (got ${r.status})`],
+      [/PASS {2}FFmpeg \S+ does what the video skills need/.test(out), "it says PASS for this FFmpeg"],
+      clean(ctx),
+    ], ["REAL: the runner's own FFmpeg"]);
+  }
 
   // Step 4: meaning search, skipped: the one command that downloads (~520 MB).
   skip(ctx, "4", "npm run brain -- index --embeddings", "START-HERE 4, PC-SETUP §5.2", "STUB: skipped on purpose, it downloads a ~500 MB runtime and a 23 MB model. The runtime's pin and the outdated-runtime path are covered by brain/embed-runtime.test.ts.");
