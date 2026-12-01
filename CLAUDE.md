@@ -4,3 +4,5 @@ This template carries the user's skills in `.claude/skills/`: repo-builder (star
 
 To start a project from it: ask Claude "use repo-builder to start a new <stack> project called X". Then replace this file with the generated CLAUDE.md.
 Secrets: never commit `.env*` except `.env.example`.
+
+Model roles: the session (coordinator) runs on Opus 5.5 (`.claude/settings.json`). Two helpers in `.claude/agents/`: `worker` (Sonnet) for parallel subtasks, and `advisor` (Fable 5.2, read-only) for second opinions; type `/advisor` to ask it.
