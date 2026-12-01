@@ -1,0 +1,15 @@
+2026-12-01T06:40:59Z start all=0.7480 A=0.7188 B=0.5583
+2026-12-01T06:41:48Z round 1  A ship: 0.7188 -> 0.7192  reverted
+2026-12-01T06:42:26Z round 1  B ship: 0.5583 -> 0.5586  reverted
+2026-12-01T06:43:15Z round 1  A model: 0.7188 -> 0.7147  reverted
+2026-12-01T06:45:03Z round 1  B model: 0.5583 -> 0.5609  kept  (all=0.7488)
+2026-12-01T06:50:08Z round 1  A camera: 0.7188 -> 0.7171  reverted
+2026-12-01T06:53:36Z round 1  B camera: 0.5609 -> 0.5591  reverted
+2026-12-01T06:54:27Z round 2  A ship: 0.7188 -> 0.7192  reverted
+2026-12-01T06:55:06Z round 2  B ship: 0.5609 -> 0.5612  reverted
+2026-12-01T06:55:56Z round 2  A model: 0.7188 -> 0.7147  reverted
+2026-12-01T06:56:44Z round 2  B model: 0.5609 -> 0.5597  reverted
+2026-12-01T07:01:50Z round 2  A camera: 0.7188 -> 0.7171  reverted
+2026-12-01T07:05:20Z round 2  B camera: 0.5609 -> 0.5591  reverted
+2026-12-01T07:05:20Z converged after round 2
+2026-12-01T07:05:20Z end all=0.7488 A=0.7188 B=0.5609

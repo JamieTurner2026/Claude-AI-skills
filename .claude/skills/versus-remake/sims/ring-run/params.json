@@ -1,8 +1,53 @@
 {
-  "STATION_A": {"outer": 550, "middle": 405, "discIn": 52, "discStep": 29, "discZ": 0, "blockDisc": true, "teeth": 0},
-  "STATION_B": {"core": 166, "hole": 46, "rings": [233, 316, 436, 572], "widths": [53, 52, 82, 56]},
+  "STATION_A": {
+    "outer": 550,
+    "middle": 405,
+    "discIn": 52,
+    "discStep": 29,
+    "discZ": 0,
+    "blockDisc": true,
+    "teeth": 0
+  },
+  "STATION_B": {
+    "core": 164,
+    "hole": 46,
+    "rings": [
+      226,
+      321,
+      418,
+      604
+    ],
+    "widths": [
+      87,
+      74,
+      90,
+      10
+    ]
+  },
   "ship": {
-    "A": {"pos": [-0.14, -8.36, -35.8], "rotDeg": [6.21, 0, 0]},
-    "B": {"pos": [0, -5.19, -34.34], "rotDeg": [16.62, 0, 0]}
+    "A": {
+      "pos": [
+        -0.14,
+        -8.36,
+        -35.8
+      ],
+      "rotDeg": [
+        6.21,
+        0,
+        0
+      ]
+    },
+    "B": {
+      "pos": [
+        0,
+        -5.19,
+        -34.34
+      ],
+      "rotDeg": [
+        16.62,
+        0,
+        0
+      ]
+    }
   }
 }
