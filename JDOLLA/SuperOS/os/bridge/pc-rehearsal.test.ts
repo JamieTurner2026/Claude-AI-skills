@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { scrub, secretsFor, summary, testCounts, variants } from "./pc-rehearsal.ts";
+import { powershellArgs, scrub, secretsFor, summary, testCounts, variants } from "./pc-rehearsal.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 
@@ -56,4 +56,10 @@ test("the workflow: manual and weekly, windows-latest, contents read, no secrets
   assert.match(y, /actions\/upload-artifact@/);
   assert.match(y, /if: always\(\)/, "the logs are uploaded even when a step fails");
   assert.match(y, /bridge\/pc-rehearsal\.ts/);
+});
+
+test("on Windows each command passes its own exit code on (PowerShell -Command alone reports only 0 or 1)", () => {
+  assert.deepEqual(powershellArgs("npm run ffmpeg:check"), ["-NoProfile", "-NonInteractive", "-Command", "npm run ffmpeg:check; exit $LASTEXITCODE"]);
+  const src = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "pc-rehearsal.ts"), "utf8");
+  assert.equal((src.match(/spawnSync\("powershell\.exe", powershellArgs\(cmd\)/g) ?? []).length, 1, "the step runner uses it");
 });

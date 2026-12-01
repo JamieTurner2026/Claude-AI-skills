@@ -56,10 +56,18 @@ const win = process.platform === "win32";
 
 type Ctx = { clone: string; osDir: string; out: string; env: NodeJS.ProcessEnv; secrets: Array<[string, string]>; steps: Step[] };
 
+/**
+ * PowerShell's own exit code for `-Command` is only 0 or 1 (did the last command succeed), never the program's code, so
+ * `npm run ffmpeg:check` exiting 2 ("not found") looked like 1. Ending with `exit $LASTEXITCODE` passes the real code on.
+ */
+export function powershellArgs(cmd: string): string[] {
+  return ["-NoProfile", "-NonInteractive", "-Command", `${cmd}; exit $LASTEXITCODE`];
+}
+
 /** One command the way Jay types it: in PowerShell on Windows (bash elsewhere), in os/. */
 function sh(ctx: Ctx, cmd: string, cwd = ctx.osDir, timeoutMs = 20 * 60_000): SpawnSyncReturns<string> {
   return win
-    ? spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", cmd], { cwd, env: ctx.env, encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 })
+    ? spawnSync("powershell.exe", powershellArgs(cmd), { cwd, env: ctx.env, encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 })
     : spawnSync("bash", ["-c", cmd], { cwd, env: ctx.env, encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
 }
 const git = (args: string[], cwd: string, env: NodeJS.ProcessEnv) => spawnSync("git", args, { cwd, env, encoding: "utf8" });
