@@ -58,6 +58,13 @@ function render(t) {
 window.FILM = {panels, camAt, fittedCam, draw3d, PANEL, STATION: {A: STATION_A, B: STATION_B},
   rebuild: (side, L) => (side === 'A' ? rebuildStationA(panels.A, L) : rebuildStationB(panels.B, L))};
 window.SIM = {ready: false, duration: DURATION, fps: FPS, render};
+// {"nohud": true} in the capture config (capture.mjs --config) hides the HUD, titles and counters: a clean 3D layer
+// for restyling elsewhere (e.g. a video-to-video model), with the exact HUD composited back on top afterwards
+if (window.__SIM_CONFIG?.nohud) {
+  const st = document.createElement('style');
+  st.textContent = '.hud, .head { visibility: hidden !important; } #film { background: #000 !important; }';
+  document.head.appendChild(st);
+}
 document.fonts.ready.then(() => {
   render(0);
   window.SIM.ready = true;
