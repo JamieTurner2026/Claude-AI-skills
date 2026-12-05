@@ -11,11 +11,12 @@ Gives the brain a creative identity: explores imaginative directions, develops v
 ## References
 - Charter: `wiki/creative/charter.md`
 - Notes: `wiki/creative/`
-- Sources: `raw/creative/`
+- Sources: `raw/creative/` (design skill repos: `raw/creative/design-skills/`)
 - Deliverables: `outputs/**/*_creative_*`
 - Projects: LEGEND OF DOOM, MIDNIGHT REIGN art direction
 
 ## Notes
 - [[wiki/creative/charter]] (concept)
 - [[wiki/creative/creative-likes]] (concept)
+- [[wiki/creative/design-skills]] (concept): web design, motion and design-system skills from outside repos, with verdicts; none installed yet
 - [[wiki/creative/legend-of-doom]] (project)

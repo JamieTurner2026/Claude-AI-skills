@@ -13,7 +13,10 @@ sources:
   - raw/gamedev/blender-skills/mcp-for-blender/guides/rigging.md
   - raw/gamedev/blender-skills/mcp-for-blender/guides/retopology.md
   - raw/gamedev/blender-skills/mcp-for-blender/guides/level-design.md
-updated: 2026-11-24
+  - raw/gamedev/blender-skills/anymachine/2026-12-05_repo-snapshot.md
+  - raw/gamedev/blender-skills/blender-to-web/2026-12-05_repo-snapshot.md
+  - raw/gamedev/blender-skills/blueprint/2026-12-05_repo-snapshot.md
+updated: 2026-12-05
 last_used: 2026-11-24
 ---
 # Blender skills from outside repos
@@ -98,6 +101,15 @@ Not a Blender pack: a Python library that builds exact parts in millimetres (hol
 
 Needs: `bash .claude/skills/cad-parts/scripts/setup_cad.sh` once per machine (own venv, about 900 MB, Python 3.11 to 3.14). Tested 2026-11-24: both examples are valid single solids, their volumes match a hand estimate within 0.4%, and they rendered correctly in Blender 5.3.
 Training and simulation only: a model here is never a certified drawing for real equipment.
+
+## From the design video (read 2026-12-05)
+Three 3D repos from the Chase AI design video ([[raw/creative/design-skills/2026-12-05_chase-ai-video]]); the web and motion picks are in [[wiki/creative/design-skills]]. None installed yet. All MIT, no hooks, no hidden instructions; `subprocess` only starts Blender.
+
+| Repo | What it gives the build | Works now? | Verdict |
+|---|---|---|---|
+| Blender to Web: `blender-by-parts`, `blender-to-web`. Source: [[raw/gamedev/blender-skills/blender-to-web/2026-12-05_repo-snapshot]] | A team of agents builds a detailed object from one file of numbers (builders per section, blind judges against a reference); then the model goes to a live Three.js page with baked materials and per-part colour. Could put `industrial-training-sim` stations or MIDNIGHT REIGN props on a web page. | Cloud yes (Blender 5.x). PC no: it has 4.0.2 | **Trial.** Pairs with `/blender-export-pipelines` (web GLB) and `/blender-asset-qa`. |
+| AnyMachine. Source: [[raw/gamedev/blender-skills/anymachine/2026-12-05_repo-snapshot]] | `PIPELINE.md`: machines that really move (pivots, hydraulics, rig, animations, checks) from one concept painting, one Python script per part. Worked example: a 30 m walker with 160 parts. | Reference only (not a skill) | **Reference.** Read before building moving machines for [[depts/industrial]] training. `FAL_KEY` (paid) only to regenerate reference images; not needed. |
+| Blueprint. Source: [[raw/gamedev/blender-skills/blueprint/2026-12-05_repo-snapshot]] | Floor plan or sketch to a photoreal house, every board its own object, then a film of it building itself. Free CC0 materials from Poly Haven. | Cloud yes. PC no: needs 4.2+ | **Off** until a project needs buildings; then compare with `/blender-environment-kits`. ElevenLabs key only for optional music. |
 
 ## Related
 - Department: [[depts/gamedev]] · Charter: [[wiki/gamedev/charter]] · Project: [[wiki/gamedev/midnight-reign]]
