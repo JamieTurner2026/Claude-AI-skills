@@ -4,7 +4,8 @@ dept: gamedev
 type: howto
 sources:
   - raw/gamedev/blender-skills/mcp-for-blender/2026-11-24_repo-snapshot.md
-updated: 2026-11-24
+  - raw/gamedev/blender-skills/scenario-blender-plugin/2026-12-11_repo-snapshot.md
+updated: 2026-12-11
 last_used: 2026-11-24
 ---
 # MCP for Blender setup on the PC
@@ -24,6 +25,7 @@ Claude controls the Blender window you have open: runs Python in it, takes scree
 ## Rules
 - Save the .blend before asking for changes: `execute_blender_code` runs any Python in Blender.
 - One MCP server at a time (Claude Desktop or Claude Code, not both).
+- Port 9876 is also the default of Scenario for Blender's `scenario-blender` server. If both add-ons are installed, change "MCP Port" in Scenario's preferences; its server will not move by itself. Source: [[raw/gamedev/blender-skills/scenario-blender-plugin/2026-12-11_repo-snapshot]]
 - Credit Poly Pizza CC-BY models if used; Poly Haven needs no credit.
 - Don't open .blend files or scripts from people you don't trust.
 

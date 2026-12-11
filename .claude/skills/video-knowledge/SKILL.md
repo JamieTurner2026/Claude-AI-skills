@@ -28,7 +28,7 @@ python3 scripts/extract_media.py transcribe VIDEO --out work      # sidecar .srt
 python3 scripts/extract_media.py frames VIDEO --out work --transcript work/transcript.json
 python3 scripts/kb.py add-video --file VIDEO --title "..." --source "..." --description "..." --work work [--copy-video]
 ```
-Ask the user for title/source only if not obvious; infer sensible defaults. If transcription exits with code 3 (`NO_STT_ENGINE`), try `pip install faster-whisper`; otherwise ask for a transcript/.srt, or paste lines like `[00:02:15] text` into a file and use `--transcript-file`. Duplicate videos are detected by SHA-256.
+Ask the user for title/source only if not obvious; infer sensible defaults. If transcription exits with code 3 (`NO_STT_ENGINE`), try `pip install faster-whisper`; otherwise ask for a transcript/.srt, or paste lines like `[00:02:15] text` into a file and use `--transcript-file`. Duplicate videos are detected by SHA-256. If it prints `NO_SPEECH` (0 segments, often a music-only promo or social clip), the frames and on-screen captions are the whole source: read every caption, and record in the source note that the audio has no speech. Social posts (X, etc.): read the post text too; it often carries what the video only shows.
 
 ## 2. Understand: transcript + frames
 

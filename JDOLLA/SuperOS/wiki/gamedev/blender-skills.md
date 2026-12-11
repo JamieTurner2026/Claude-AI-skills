@@ -16,7 +16,9 @@ sources:
   - raw/gamedev/blender-skills/anymachine/2026-12-05_repo-snapshot.md
   - raw/gamedev/blender-skills/blender-to-web/2026-12-05_repo-snapshot.md
   - raw/gamedev/blender-skills/blueprint/2026-12-05_repo-snapshot.md
-updated: 2026-12-05
+  - raw/gamedev/blender-skills/scenario-blender-plugin/2026-12-11_x-post-video.md
+  - raw/gamedev/blender-skills/scenario-blender-plugin/2026-12-11_repo-snapshot.md
+updated: 2026-12-11
 last_used: 2026-11-24
 ---
 # Blender skills from outside repos
@@ -110,6 +112,30 @@ Three 3D repos from the Chase AI design video ([[raw/creative/design-skills/2026
 | Blender to Web: `blender-by-parts`, `blender-to-web`. Source: [[raw/gamedev/blender-skills/blender-to-web/2026-12-05_repo-snapshot]] | A team of agents builds a detailed object from one file of numbers (builders per section, blind judges against a reference); then the model goes to a live Three.js page with baked materials and per-part colour. Could put `industrial-training-sim` stations or MIDNIGHT REIGN props on a web page. | Cloud yes (Blender 5.x). PC no: it has 4.0.2 | **Trial.** Pairs with `/blender-export-pipelines` (web GLB) and `/blender-asset-qa`. |
 | AnyMachine. Source: [[raw/gamedev/blender-skills/anymachine/2026-12-05_repo-snapshot]] | `PIPELINE.md`: machines that really move (pivots, hydraulics, rig, animations, checks) from one concept painting, one Python script per part. Worked example: a 30 m walker with 160 parts. | Reference only (not a skill) | **Reference.** Read before building moving machines for [[depts/industrial]] training. `FAL_KEY` (paid) only to regenerate reference images; not needed. |
 | Blueprint. Source: [[raw/gamedev/blender-skills/blueprint/2026-12-05_repo-snapshot]] | Floor plan or sketch to a photoreal house, every board its own object, then a film of it building itself. Free CC0 materials from Poly Haven. | Cloud yes. PC no: needs 4.2+ | **Off** until a project needs buildings; then compare with `/blender-environment-kits`. ElevenLabs key only for optional music. |
+
+## Scenario for Blender, "Blender OS" (read 2026-12-11)
+From Hervé Nivon's post and video ([[raw/gamedev/blender-skills/scenario-blender-plugin/2026-12-11_x-post-video]]); repo `scenario-labs/blender-plugin`, v0.13.1, GPL-3.0 ([[raw/gamedev/blender-skills/scenario-blender-plugin/2026-12-11_repo-snapshot]]). A Blender extension with a local MCP server (`scenario-blender`, about 90 tools) that puts Scenario's **paid** cloud generation into the scene: props from a sentence or photo, PBR materials, rigging and motion from text, 360 skies, playblast-to-film, music and SFX on the sequencer.
+
+| What | Works now? | Verdict |
+|---|---|---|
+| The extension and its MCP server | Cloud: no Blender here. PC: no, it has 4.0.2 and this needs 5.0+. Needs a Scenario account; every generation costs Creative Units (CU). | **Off.** Revisit when the PC has Blender 5.x and a project needs generated props, textures or music faster than the free skills can make them. Then: install from Scenario's repository, keep "Allow connected agents to run Python" off, set "Confirm generations above" to 0 so every spend asks first, and change its MCP port if MCP for Blender is also installed (both use 9876). |
+| The department workflow | Yes, with the free skills (map below) | **Adopted.** A one-sentence brief goes through the departments in order, each handing off to the next, with a viewport check before the expensive step. |
+| Its developer skills (`.claude/skills/pr-*`) | n/a | **Skip.** For working on the plugin's own repo. |
+
+### The departments, done with what we have
+Use this order for a "one sentence to a finished shot" request. Cheap steps first; check with a screenshot (`review_shots` in `/blender-asset-qa`) before rendering or anything paid.
+
+| Blender OS department | Free skill here |
+|---|---|
+| Layout: blockout from a sentence, 360 sky | `/blender-scene-setup`, `/blender-environment-kits` (terrain, scatter, kits), `/level-design`; sky: `/blender-time-of-day` |
+| Modeling: props, remesh, split into parts | `/blender-hardsurface-modeling`, `/cad-parts` (exact mm), `/blender-retopology-uv`; parts approach: Blender to Web's `blender-by-parts` (trial, above) |
+| Look Dev: PBR materials, retexture | `/blender-pbr-materials`, `/blender-texturing`, `/blender-texture-baking` |
+| Animation: rig, motion from a sentence | `/blender-animation` (rigging is filed off: `blender-character-rigging`) |
+| Camera and Render: typed camera paths, film shot | `/blender-lighting-lookdev`, `/blender-rendering`, `/camera-systems` |
+| Sound: score, dialogue, SFX on the sequencer | `/blender-video-editing` (VSE strips), `/audio-design` (mix); the sound itself must come from a library or a paid generator |
+| Expert tools: agent runs it all, shot recipes | `/blender-workflow-recipes`, `/video-remake` (shot-by-shot), then `/blender-asset-qa` |
+
+What only Scenario gives: generating a mesh from a photo or a sentence, generated textures and music, and photoreal "film" renders from a greybox. Those are the reasons to pay for it later.
 
 ## Related
 - Department: [[depts/gamedev]] · Charter: [[wiki/gamedev/charter]] · Project: [[wiki/gamedev/midnight-reign]]

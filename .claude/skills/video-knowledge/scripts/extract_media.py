@@ -10,7 +10,7 @@ Only needs ffmpeg/ffprobe + Pillow. Speech-to-text uses, in order: a sidecar
 .srt/.vtt next to the video, an embedded subtitle stream, faster-whisper,
 openai-whisper. If none exist it exits with code 3 and says what to do.
 """
-import argparse, json, os, re, subprocess, sys, tempfile
+import argparse, json, os, re, subprocess, sys, tempfile, wave
 
 SIGNAL_WORDS = re.compile(
     r"\b(click|press|push|select|screen|display|alarm|error|fault|warning|danger|caution|"
@@ -84,8 +84,14 @@ def transcribe(video, model_size="small"):
     try:
         try:
             from faster_whisper import WhisperModel
+            import numpy as np  # installed with faster-whisper
+            # Plain HTTPS download: the Xet storage host is often blocked by proxies (cloud sessions).
+            os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
             m = WhisperModel(model_size, compute_type="int8")
-            segs, _ = m.transcribe(wav, vad_filter=True)
+            # Pass samples, not the path: newer PyAV rejects the open() argument faster-whisper uses for files.
+            with wave.open(wav) as w:
+                audio = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+            segs, _ = m.transcribe(audio, vad_filter=True)
             return [{"start": s.start, "end": s.end, "text": s.text.strip()} for s in segs], "faster-whisper"
         except ImportError:
             pass
@@ -111,6 +117,9 @@ def cmd_transcribe(a):
         for s in segs:
             f.write(f"[{ts(s['start'])}] {s['text']}\n")
     print(f"{len(segs)} segments via {engine} -> {a.out}/transcript.txt")
+    if not segs:
+        print("NO_SPEECH: the audio has no speech (often music only). Read the frames and on-screen text "
+              "instead, and record that the transcript is empty.", file=sys.stderr)
 
 
 # ---------- frames ----------

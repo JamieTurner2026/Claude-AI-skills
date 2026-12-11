@@ -16,3 +16,4 @@ What fits the build is decided in [[wiki/gamedev/blender-skills]]. Only the part
 - `blender-to-web/`: Blender to Web (MIT), two skills: `blender-by-parts`, `blender-to-web`. Read 2026-12-05.
 - `blueprint/`: Blueprint (MIT), sketch or floor plan to 3D house and build film. Read 2026-12-05.
   These three came from the design video [[raw/creative/design-skills/2026-12-05_chase-ai-video]]; verdicts in [[wiki/gamedev/blender-skills]] (section "From the design video").
+- `scenario-blender-plugin/`: Scenario for Blender, "Blender OS" (GPL-3.0), a paid-generation Blender extension with a local MCP server, not a skill. Read 2026-12-11 from Hervé Nivon's X post and video. Only the snapshot, video record, frames, README, licence and three docs are kept. Verdict in [[wiki/gamedev/blender-skills]] (section "Scenario for Blender").
