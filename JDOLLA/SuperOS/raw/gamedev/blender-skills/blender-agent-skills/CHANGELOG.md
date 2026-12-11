@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.4.3] - 2026-12-07
+- Marketplace: claude.ai no longer rejects the plugin with "1 plugin failed validation". It refuses a plugin that has a `bin/` folder, so the npm CLI moved to `cli/` (the `blender-skills` command is unchanged) (#26).
+- `export_asset`: hidden, viewport-disabled, render-disabled or unselectable objects you list (for example the LODs `make_lods` hides) are revealed for the export and restored after, instead of silently dropping out of the file. `objects` in the report now lists what was really written, and objects outside the active view layer are reported in `warnings` (#27, thanks @jaredt1564).
+- `smart_material`: no more `KeyError: 'Result_Color'` when a Mix node drives Base Color; the original links are restored by socket identifier (#27).
+- `bake_maps`: AO and thickness hide every object outside the bake set (collision proxies, props, ground) so they cannot occlude; the all-black AO is gone, and ignored objects are listed in `ao_ignored_objects`. With `--high`, curvature is baked from the high mesh's Pointiness, which removes the false edges along UV seams; a high mesh too coarse for Pointiness falls back to the normal-derived map with a warning (#27).
+- `mesh_stats`: LOD1+ and collision meshes are listed with a `role` but no longer inflate `total_tris`, `draw_calls_est` or materials; `--include-extras` restores the old count (#27).
+- `make_lods`: `--mode planar` (Decimate dissolve, hard-surface) and `--mode unsubdiv`, with `--angles`. `review_shots --mode material` shows image textures when the materials have them (#27).
+
+## [1.4.2] - 2026-12-04
+- The Blender runner converts more file arguments for WSL, including texture lists, batch inputs, and inline `--flag=value` paths. Invalid runner arguments show usage, and Blender starts with factory preferences before opening an input file.
+- The npm, Bash, and PowerShell installers validate selections before writing to the target. Uninstall counts actual removals. The npm installer restores the previous skill if a replacement fails.
+- The documented `./install/install.sh` command works directly from a fresh clone, and npm packages exclude Python bytecode and installer tests.
+- Batch conversion rejects outputs that would overwrite an input or collide across shards, reports failed loads, and gives clearer errors for empty inputs and invalid shards.
+- Added Windows installer smoke checks and regression tests for WSL paths, installer rollback, and batch conversion collisions.
+
+## [1.4.1] - 2026-12-03
+- `run_in_blender`: finds a Windows Blender from WSL2, converts WSL paths for `blender.exe`; `BLENDER_EXE` still overrides (#22, thanks @sandikodev).
+- npm installer: `--agent auto` detects the agent in use (#22).
+
+## [1.4.0] - 2026-12-01
+- npm: `npx @el4cteo/blender-skills` installs the skills for Claude Code, Codex, OpenCode, Gemini CLI, Copilot and Cursor (`--agent`, `--project`, `--skills`, `uninstall`, `list`).
+
+## [1.3.5] - 2026-12-01
+- Codex: installable via marketplace (#21, thanks @GamerDubz).
+- `run_in_blender`: undoes Git Bash path rewriting; `MSYS_NO_PATHCONV` and `cygpath` no longer needed (#20, thanks @sabotdrill).
+
+## [1.3.4] - 2026-11-27
+- `review_shots`: no longer crashes on Blender 4.2 with `'ImageFormatSettings' object has no attribute 'media_type'` (#16, thanks @1915rising).
+
 ## [1.3.3] - 2026-11-21
 - `bind_mesh`: rigs a few mm or km tall (unit-mismatched imports) got rigid single-bone weights; now bound at human size and restored.
 - `export_asset`: static props no longer get an empty animation take in FBX.

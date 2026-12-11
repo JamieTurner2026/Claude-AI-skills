@@ -5,6 +5,7 @@ type: concept
 sources:
   - raw/gamedev/blender-skills/build123d/2026-11-24_repo-snapshot.md
   - raw/gamedev/blender-skills/blender-agent-skills/2026-11-24_repo-snapshot.md
+  - raw/gamedev/blender-skills/blender-agent-skills/2026-12-11_repo-snapshot.md
   - raw/gamedev/blender-skills/mcp-for-blender/2026-11-24_repo-snapshot.md
   - raw/gamedev/blender-skills/mcp-for-blender/guides/bpy.md
   - raw/gamedev/blender-skills/mcp-for-blender/guides/scene.md
@@ -42,8 +43,8 @@ Source: [[raw/gamedev/blender-skills/mcp-for-blender/2026-11-24_repo-snapshot]]
 
 Where it went: the seven guides are adapted for headless use in the `blender-visuals` skill (`references/`), with the MCP tool calls swapped for preview renders. The originals stay unchanged in `raw/`.
 
-## Blender Agent Skills (v1.3.3, MIT, 28 skills)
-Source: [[raw/gamedev/blender-skills/blender-agent-skills/2026-11-24_repo-snapshot]]
+## Blender Agent Skills (v1.4.3, MIT, 28 skills)
+Source: [[raw/gamedev/blender-skills/blender-agent-skills/2026-12-11_repo-snapshot]] (updated from 1.3.3, first read in [[raw/gamedev/blender-skills/blender-agent-skills/2026-11-24_repo-snapshot]]). 1.4.3 fixes all-black AO bakes, LODs dropped from exports, a `smart_material` crash and inflated `mesh_stats` counts, and adds `make_lods --mode planar|unsubdiv`; on Windows, Git Bash and WSL2 paths now just work.
 
 Ready-made, tested skills for Blender 5.2 LTS+ (verified on 5.3). They run without a Blender window and print JSON results; with the MCP above they also run in a live Blender. Start point: `blender-core`. Every geometry job ends with `blender-asset-qa`. Jay chose 19 to switch on and 9 to file for later (2026-11-24).
 
