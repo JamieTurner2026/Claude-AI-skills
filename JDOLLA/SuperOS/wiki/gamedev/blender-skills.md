@@ -91,6 +91,7 @@ In the Claude-AI-skills repo: `cp -r JDOLLA/SuperOS/raw/gamedev/blender-skills/b
 - PC: Blender 5.2 LTS or newer (5.3 recommended) installed; the scripts find it.
 - Cloud sessions: the Blender download is blocked, but `pip install bpy` (5.3) runs the scripts by importing them.
 - Tested 2026-11-24 in the cloud with pip `bpy` 5.3.0: the repo's suite gave 73 passed, 1 failed, 5 skipped. The failure (add-on validate) needs the Blender program, not the Python module; the skips need a GPU. A crate run end to end (modifier stack, QA, LODs, Unreal FBX export) worked, and QA caught a planted floating part and z-fighting. `review_shots.py` contact sheets need a GPU, so on cloud sessions check visuals with a `blender-visuals` Cycles render instead.
+- Re-tested 2026-12-11 after the update to 1.4.3, with pip `bpy` 5.3.1 and the repo's own runner (`python3 tests/run_all.py`; add the `libegl1`/`libgl1` packages first or the run stops at the first GPU test): **86 passed, 2 failed**. The same two fail on 1.3.3 (77 passed): add-on validation and the camera-solve test in a UI session both need the Blender program, not the module. The 9 extra tests cover the 1.4.3 fixes and all pass.
 
 ## build123d (Apache-2.0): exact CAD parts
 Source: [[raw/gamedev/blender-skills/build123d/2026-11-24_repo-snapshot]]
